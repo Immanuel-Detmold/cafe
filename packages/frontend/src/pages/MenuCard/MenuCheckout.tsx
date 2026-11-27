@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 
 import { useMenuCart } from './MenuCartContext'
+import MenuWalletButtons from './MenuWalletButtons'
 import { addTrackedOrder } from './orderTrackingStore'
 
 declare global {
@@ -30,6 +31,7 @@ interface CheckoutResponse {
   checkout_id?: string
   checkout_reference?: string
   verified_price?: number
+  merchant_code?: string
   error?: string
 }
 
@@ -58,6 +60,8 @@ const MenuCheckout = ({
   const [state, setState] = useState<CheckoutState>('creating')
   const [errorMessage, setErrorMessage] = useState('')
   const [orderNumber, setOrderNumber] = useState('')
+  const [checkoutId, setCheckoutId] = useState<string | null>(null)
+  const [merchantCode, setMerchantCode] = useState('')
   const widgetRef = useRef<{ unmount: () => void } | null>(null)
   const checkoutIdRef = useRef<string | null>(null)
   const mountedRef = useRef(true)
@@ -116,6 +120,8 @@ const MenuCheckout = ({
         if (!mountedRef.current) return
 
         checkoutIdRef.current = data.checkout_id
+        setCheckoutId(data.checkout_id)
+        setMerchantCode(data.merchant_code ?? '')
 
         // 2. Load SumUp Card Widget script
         await loadSumUpScript()
@@ -275,6 +281,22 @@ const MenuCheckout = ({
               </Button>
               <p className="text-lg font-bold">{centsToEuro(total)} €</p>
             </div>
+            {checkoutId && merchantCode && (
+              <MenuWalletButtons
+                checkoutId={checkoutId}
+                amountCents={total}
+                merchantCode={merchantCode}
+                onSuccess={() => {
+                  if (verifyCalledRef.current) return
+                  verifyCalledRef.current = true
+                  void handlePaymentSuccess()
+                }}
+                onError={(message) => {
+                  setErrorMessage(message)
+                  setState('error')
+                }}
+              />
+            )}
             <div id="sumup-card-widget" className="min-h-[300px]" />
           </div>
         )}

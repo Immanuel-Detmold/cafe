@@ -1,6 +1,6 @@
 # SumUp: Google Pay / Apple Pay, E-Mail-Verlauf
 
-Stand: 28.10.2026, direkt nach dem Nachfassen. Noch keine Antwort auf die letzten Mails.
+Stand: 27.11.2026, Follow-up entworfen (noch nicht abgeschickt). Seit 28.10. keine Antwort.
 
 - Kontakt: integration@sumup.com (Cristina, SumUp Integration Team)
 - Absender: sumup@immanuel-detmold.de (Ronny)
@@ -24,14 +24,16 @@ Daten mit "?" sind aus dem Gespräch abgeleitet, nicht aus der Mail selbst beleg
 | ca. 22.09.2026 ?     | Ronny                 | Kontaktformular auf developer.sumup.com/contact (Kategorie "Activation"). Text lag vorbereitet, **unklar ob abgeschickt**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 28.10.2026           | Ronny                 | Nachfass-Mail im selben Thread ("Re: Your SumUp request - Google Pay and Apple Pay still not enabled (open since June)"). Keine Antwort seit 17.09. (über fünf Wochen), Thema offen seit 17.06. (über vier Monate). Zusammenfassung: payment-methods liefert nur `card`, Google Pay bei Google genehmigt und im Dashboard eingetragen, Apple Pay im Dashboard eingetragen und Verifizierungsdatei live, SumUps Aussage vom 29.06. ("keine Aktivierung nötig") passt nicht zu den Daten. Bitte: google_pay und apple_pay aktivieren oder an das zuständige Team weiterleiten, plus realistischer Zeitplan. Wortlaut wie vorbereitet (Entwurf unverändert abgeschickt). |
 | ab 28.10.2026        | SumUp                 | Noch keine Antwort.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 27.11.2026           | Ronny (Entwurf)       | Drittes Follow-up im Thread: 30 Tage ohne Antwort auf die Mail vom 28.10., Thema 163 Tage offen. Kurzfassung unverändert (payment-methods nur `card`, Google/Apple Pay auf unserer Seite genehmigt und eingetragen), plus Bitte um Ticket-/Team-Zuständigkeit, konkreten Termin und Rückmeldung binnen fünf Werktagen. Noch nicht abgeschickt.                                                                                                                                                                                                                                                                                                                        |
 
 ## Wartezeiten
 
-- Gesamt seit Ronnys erster Mail (17.06.2026): 133 Tage.
+- Gesamt seit Ronnys erster Mail (17.06.2026): 163 Tage.
 - Antwort 1: 12 Tage (17.06. bis 29.06.).
 - Antwort 2: ca. 24 Tage (ca. 24.08. bis ca. 17.09.).
-- Mail vom 17.09. bis heute: 41 Tage ohne Antwort.
-- Apple-Pay-Nachtrag (ca. 22.09.) bis heute: 36 Tage ohne Antwort.
+- Mail vom 17.09. bis heute: 71 Tage ohne Antwort.
+- Mail vom 28.10. bis heute: 30 Tage ohne Antwort.
+- Apple-Pay-Nachtrag (ca. 22.09.) bis heute: 66 Tage ohne Antwort.
 
 ## Verifizierte Fakten (Stand 22.09.2026)
 
@@ -48,3 +50,9 @@ Daten mit "?" sind aus dem Gespräch abgeleitet, nicht aus der Mail selbst beleg
 ## Offene Forderung an SumUp
 
 `google_pay` und `apple_pay` für das Händlerkonto freischalten, damit sie bei Online-Checkouts im Payment Widget zurückgegeben werden.
+
+## Lösung (27.11.2026)
+
+Die Widget-Aktivierung ist für Google Pay und Apple Pay nicht nötig: SumUp akzeptiert beide Wallets bei der **direkten Integration** (`PUT /v0.1/checkouts/{id}` mit `payment_type: google_pay`/`apple_pay`), obwohl `payment-methods` weiterhin nur `card` liefert. Umgesetzt mit der Edge Function `sumup-process-wallet-checkout` und `MenuWalletButtons.tsx`; der Thread bei SumUp muss nicht weiter verfolgt werden.
+
+Testanleitung: `docs/SUMUP_WALLET_TEST.md`.

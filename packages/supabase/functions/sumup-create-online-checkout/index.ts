@@ -187,6 +187,7 @@ Deno.serve(async (req: Request) => {
       checkout_id: responseBody.id as string,
       checkout_reference: checkoutReference,
       verified_price: calculatedTotal,
+      merchant_code: SUMUP_MERCHANT_CODE,
     }),
     {
       status: 200,

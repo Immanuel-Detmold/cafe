@@ -18,7 +18,7 @@ Current migrations (chronological by content, not filename order): `migration_ad
 
 ## Edge Functions (`packages/supabase/functions/`)
 
-- `sumup-create-online-checkout`, `sumup-fetch-terminal-fee`, `sumup-terminal-checkout`, `sumup-verify-create-order` — SumUp payments, see the `sumup` skill.
+- `sumup-create-online-checkout`, `sumup-fetch-terminal-fee`, `sumup-process-wallet-checkout`, `sumup-terminal-checkout`, `sumup-verify-create-order` — SumUp payments, see the `sumup` skill.
 - `tts` — OpenRouter text-to-speech. Actions `key-status`, `set-key` (admin/manager), `test-key`, `generate`. Reads the key from `AppSecrets` (service role only), stores audio in the private `tts-audio` bucket + `TtsAudio` table. Flow and Pi5 side: `docs/PI5_SERVER.md`.
 
 **Deploy** (no CI; a production write, confirm first):
