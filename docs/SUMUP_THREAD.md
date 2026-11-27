@@ -56,3 +56,36 @@ Daten mit "?" sind aus dem Gespräch abgeleitet, nicht aus der Mail selbst beleg
 Die Widget-Aktivierung ist für Google Pay und Apple Pay nicht nötig: SumUp akzeptiert beide Wallets bei der **direkten Integration** (`PUT /v0.1/checkouts/{id}` mit `payment_type: google_pay`/`apple_pay`), obwohl `payment-methods` weiterhin nur `card` liefert. Umgesetzt mit der Edge Function `sumup-process-wallet-checkout` und `MenuWalletButtons.tsx`; der Thread bei SumUp muss nicht weiter verfolgt werden.
 
 Testanleitung: `docs/SUMUP_WALLET_TEST.md`.
+
+## E-Mail-Entwurf an SumUp (Lösung, 27.11.2026)
+
+**Betreff:** Re: Your SumUp request - Google Pay and Apple Pay still not enabled (open since June)
+
+Hi Cristina,
+
+quick update with a finding that may be worth documenting on your side.
+
+The Google Pay and Apple Pay buttons were missing because `GET /v0.1/checkouts/{id}/payment-methods` for our merchant account returns only `card`, and the Payment Widget renders only what that endpoint returns.
+
+Both wallets do work with SumUp through the **direct integration**. On merchant `MJ9K0PQA`:
+
+- `PUT /v0.1/checkouts/{id}` with `payment_type: "google_pay"` creates a transaction with `entry_mode: GOOGLE_PAY`.
+- The same with `payment_type: "apple_pay"` creates one with `entry_mode: APPLE_PAY`.
+- `PUT /v0.1/checkouts/{id}/apple-pay-session` returns a valid merchant session for `immanuel-cafe.de`.
+
+So no APM activation on the merchant account was needed for the direct flow; the `payment-methods` limitation only affects the widget.
+
+Could you please:
+
+1. Confirm that this is supported and intended.
+2. Add it to the docs/FAQ, so support does not answer "APMs are not enabled, use the contact form" when the direct integration already works.
+3. Close this ticket if nothing else is needed.
+
+Suggested wording for future support replies:
+
+> If your merchant account has no APMs enabled for the Payment Widget, you can still accept Google Pay and Apple Pay through the direct integration: create a checkout and process it with `payment_type: "google_pay"` or `"apple_pay"`. No APM activation is required for that flow.
+
+Happy to send checkout IDs and request/response logs.
+
+Best regards,
+Ronny
