@@ -249,7 +249,7 @@ const MenuWalletButtons = ({
         void startGooglePay()
       },
       buttonType: 'buy',
-      buttonColor: 'black',
+      buttonColor: 'default',
       buttonLocale: 'de',
       buttonSizeMode: 'fill',
     })
@@ -267,23 +267,25 @@ const MenuWalletButtons = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {googlePayReady && <div ref={googlePayButtonRef} className="min-h-11" />}
-      {applePayReady && (
-        <button
-          type="button"
-          onClick={() => {
-            void startApplePay()
-          }}
-          disabled={processing}
-          aria-label="Mit Apple Pay zahlen"
-          className="h-11 w-full cursor-pointer rounded-lg disabled:cursor-not-allowed disabled:opacity-60"
-          style={{
-            WebkitAppearance: '-apple-pay-button',
-            WebkitBorderRadius: '8px',
-            height: '44px',
-          }}
-        />
-      )}
+      <p className="text-muted-foreground text-center text-xs font-medium uppercase tracking-wide">
+        Schnell bezahlen
+      </p>
+      <div className="flex flex-col gap-2">
+        {googlePayReady && (
+          <div ref={googlePayButtonRef} className="min-h-11" />
+        )}
+        {applePayReady && (
+          <button
+            type="button"
+            onClick={() => {
+              void startApplePay()
+            }}
+            disabled={processing}
+            aria-label="Mit Apple Pay zahlen"
+            className="apple-pay-button"
+          />
+        )}
+      </div>
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t" />
