@@ -62,6 +62,7 @@ Without `--import-map functions/deno.json` the bundler fails on the bare `@supab
   ```
   Write migrations **idempotently** (`INSERT ... WHERE NOT EXISTS (...)`, `DROP POLICY IF EXISTS` before `CREATE POLICY`, etc.) so re-running one this way is always safe.
 - This is a risky/write action against the production DB — treat it accordingly (confirm with Ronny before running, same as any other destructive/hard-to-reverse action).
+- **Scripts** (run from the repo root): `zsh packages/supabase/scripts/db-read.sh "select …"` for read-only prod queries (guarded, READ ONLY transaction); `zsh packages/supabase/scripts/db-apply.sh <migration>.sql` to apply one migration file (writes prod — only with Ronny's OK).
 
 ## Row Level Security
 

@@ -2,7 +2,7 @@ import { AppData } from '@/data/useAppData'
 import { Product } from '@/data/useProducts'
 import { checkSameDay } from '@/generalHelperFunctions/dateHelperFunctions'
 
-import { ProductOrder } from '../NewOrder'
+import { type ProductOrder } from '../orderCartLogic'
 
 type propUpdatePrice = {
   dataOrderItems: ProductOrder[]
@@ -29,9 +29,10 @@ export const calcSingleOrderItemPrice = (
     return sum + parseFloat(extra.price) * extraQuantity
   }, 0)
 
-  // Total for this item = (itemPrice + extras) * quantity
-  const singleItemPrice = (itemPrice + extrasPrice) * orderItem.quantity
-  return singleItemPrice
+  // Total for this item = (itemPrice + extras) * quantity, rounded to whole
+  // cents per line — same as calcCartItemPrice (MenuCartContext.tsx) and the
+  // sumup-verify-create-order edge function, so all three agree.
+  return Math.round((itemPrice + extrasPrice) * orderItem.quantity)
 }
 
 /**

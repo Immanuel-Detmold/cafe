@@ -8,7 +8,7 @@ import {
 } from '@/generalHelperFunctions/dateHelperFunctions'
 import { ProductWithVariations } from '@/lib/customTypes'
 import { MoreVertical, Share, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -18,14 +18,20 @@ import { useToast } from '@/components/ui/use-toast'
 import { groupProductsToCategories } from '../NewOrder/utilityFunctions/groupProductsToCategories'
 import MenuCart from './MenuCart'
 import { MenuCartProvider } from './MenuCartContext'
+import MenuCategoryNav from './MenuCategoryNav'
 import MenuFooter from './MenuFooter'
+import MenuOfflineBanner from './MenuOfflineBanner'
 import MenuProductCard from './MenuProductCard'
 import { getTrackedOrders } from './orderTrackingStore'
+
+// Product thumbnails above the fold on a phone; the rest use loading="lazy"
+const EAGER_IMAGE_COUNT = 6
 
 const MenuCard = () => {
   const [trackedOrders] = useState(() => getTrackedOrders())
   const { toast } = useToast()
   const [searchParams] = useSearchParams()
+  const sectionRefs = useRef(new Map<string, HTMLElement>())
 
   // QR code scan: remember table number from ?table= URL param
   useEffect(() => {
@@ -117,6 +123,9 @@ const MenuCard = () => {
     toast({ title: 'Fehler beim Laden der Produkte! ❌' })
   }
 
+  // Cards counted in render order: the first few thumbnails load eagerly
+  let cardIndex = 0
+
   return (
     <MenuCartProvider>
       {/* Active orders banner */}
@@ -187,22 +196,49 @@ const MenuCard = () => {
         </h1>
       </div>
 
+      <MenuCategoryNav
+        categories={Object.keys(groupedProducts ?? {})}
+        sectionRefs={sectionRefs}
+      />
+
       <div className="pb-24">
         {Object.entries(groupedProducts ?? {}).map(([category, products]) => (
-          <div key={category} className="container mt-2 px-4">
+          <div
+            key={category}
+            className="container mt-2 px-4"
+            ref={(el) => {
+              if (el) sectionRefs.current.set(category, el)
+              else sectionRefs.current.delete(category)
+            }}
+          >
             {/* Category */}
             <h2 className="cinzel-decorative-regular mb-2 mt-6 text-2xl">
               {category}
             </h2>
             {/* Products */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {products.map((product) => (
-                <MenuProductCard
-                  key={product.id}
-                  product={product}
-                  openOrders={openOrders}
-                />
-              ))}
+              {products.flatMap((product) =>
+                // Product with "Optionen einzeln auf Menükarte anzeigen":
+                // one entry per option, each with the option preselected
+                product.menu_split_options && product.options?.length > 0 ? (
+                  product.options.map((option) => (
+                    <MenuProductCard
+                      key={`${product.id}-${option.id}`}
+                      product={product}
+                      presetOption={option}
+                      openOrders={openOrders}
+                      eagerImage={cardIndex++ < EAGER_IMAGE_COUNT}
+                    />
+                  ))
+                ) : (
+                  <MenuProductCard
+                    key={product.id}
+                    product={product}
+                    openOrders={openOrders}
+                    eagerImage={cardIndex++ < EAGER_IMAGE_COUNT}
+                  />
+                ),
+              )}
             </div>
           </div>
         ))}
@@ -213,6 +249,7 @@ const MenuCard = () => {
       </div>
 
       {products && <MenuCart products={products} openOrders={openOrders} />}
+      <MenuOfflineBanner />
       <Toaster />
     </MenuCartProvider>
   )

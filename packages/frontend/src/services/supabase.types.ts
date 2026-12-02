@@ -23,6 +23,7 @@ export type Database = {
           last_edit: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -48,6 +49,7 @@ export type Database = {
           updated_by: string | null
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -69,6 +71,7 @@ export type Database = {
           text: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -92,6 +95,7 @@ export type Database = {
           purchase_group_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -126,6 +130,7 @@ export type Database = {
           price: number
           purchase_date: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -154,6 +159,7 @@ export type Database = {
           unit: string
           warning: number | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           comment?: string | null
@@ -184,6 +190,7 @@ export type Database = {
           created_at: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -210,6 +217,7 @@ export type Database = {
           product_name: string
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -272,6 +280,7 @@ export type Database = {
           table_number: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           categories: string[]
           checkout_id?: string | null
@@ -328,6 +337,7 @@ export type Database = {
           port: string
           print_for: string[]
         }
+        ComputedFields: never
         Insert: {
           categories: string[]
           created_at?: string
@@ -356,6 +366,7 @@ export type Database = {
           id: number
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           color?: string | null
@@ -385,6 +396,7 @@ export type Database = {
           image: string | null
           images: string[] | null
           is_cafe_card: boolean
+          menu_split_options: boolean
           method: string | null
           name: string
           only_advertisement_screen: boolean
@@ -399,6 +411,7 @@ export type Database = {
           stock: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           advertisement?: boolean
           category: string
@@ -411,6 +424,7 @@ export type Database = {
           image?: string | null
           images?: string[] | null
           is_cafe_card?: boolean
+          menu_split_options?: boolean
           method?: string | null
           name: string
           only_advertisement_screen?: boolean
@@ -437,6 +451,7 @@ export type Database = {
           image?: string | null
           images?: string[] | null
           is_cafe_card?: boolean
+          menu_split_options?: boolean
           method?: string | null
           name?: string
           only_advertisement_screen?: boolean
@@ -460,6 +475,7 @@ export type Database = {
           id: string
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -486,6 +502,7 @@ export type Database = {
           name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           color?: string | null
@@ -518,6 +535,7 @@ export type Database = {
           info: Json | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           created_at?: string
@@ -551,6 +569,7 @@ export type Database = {
           text: string
           voice: string
         }
+        ComputedFields: never
         Insert: {
           bytes?: number | null
           chars: number
@@ -587,7 +606,7 @@ export type Database = {
       }
       UserActions: {
         Row: {
-          action: Json
+          action: NonNullable<Json>
           created_at: string
           email: string
           id: number
@@ -595,8 +614,9 @@ export type Database = {
           short_description: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          action: Json
+          action: NonNullable<Json>
           created_at?: string
           email: string
           id?: number
@@ -605,7 +625,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          action?: Json
+          action?: NonNullable<Json>
           created_at?: string
           email?: string
           id?: number
@@ -622,7 +642,7 @@ export type Database = {
     Functions: {
       delete_user: { Args: { user_id: string }; Returns: undefined }
       get_all_table_definitions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           column_default: string
           column_name: string
@@ -634,14 +654,17 @@ export type Database = {
         }[]
       }
       get_auth_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
           raw_user_meta_data: Json
         }[]
       }
-      get_next_order_number: { Args: never; Returns: string }
+      get_next_order_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       update_product_stock: {
         Args: { product_id: number; quantity: number }
         Returns: boolean

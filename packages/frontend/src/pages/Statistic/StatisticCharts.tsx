@@ -3,22 +3,13 @@
 import { PAYMENT_METHODS } from '@/data/data'
 import { Expense } from '@/data/useExpense'
 import { OrdersAndItems } from '@/data/useOrders'
-import {
-  getPaymentMethodDistribution,
-  groupRevenueExpenseByBucket,
-} from '@/generalHelperFunctions/statisticHelper'
+import { getPaymentMethodDistribution } from '@/generalHelperFunctions/statisticHelper'
 import { ChevronsUpDown } from 'lucide-react'
 import { useMemo } from 'react'
-import {
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  XAxis,
-} from 'recharts'
+import { Cell, Pie, PieChart } from 'recharts'
 
+import { DateRange } from '@/components/DateRangeFilter'
+import RevenueExpenseChart from '@/components/RevenueExpenseChart'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -41,19 +32,6 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 
-import { DateRange } from './DateRangeControls'
-
-const revenueExpenseConfig: ChartConfig = {
-  revenue: {
-    label: 'Umsatz',
-    color: 'hsl(var(--chart-2))',
-  },
-  expenses: {
-    label: 'Ausgaben',
-    color: 'hsl(var(--chart-1))',
-  },
-}
-
 // Distinct colors for the payment method pie slices
 const PIE_COLORS = [
   'hsl(var(--chart-1))',
@@ -71,11 +49,6 @@ interface StatisticChartsProps {
 }
 
 const StatisticCharts = ({ orders, expenses, range }: StatisticChartsProps) => {
-  const bucketData = useMemo(
-    () => groupRevenueExpenseByBucket(orders, expenses, range),
-    [orders, expenses, range],
-  )
-
   const paymentData = useMemo(
     () => getPaymentMethodDistribution(orders, PAYMENT_METHODS),
     [orders],
@@ -103,51 +76,11 @@ const StatisticCharts = ({ orders, expenses, range }: StatisticChartsProps) => {
       <CollapsibleContent>
         <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
           {/* Revenue vs. expenses */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Umsatz & Ausgaben</CardTitle>
-              <CardDescription>
-                {range.from.toLocaleDateString('de-DE')} –{' '}
-                {range.to.toLocaleDateString('de-DE')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChartContainer config={revenueExpenseConfig}>
-                <LineChart
-                  accessibilityLayer
-                  data={bucketData}
-                  margin={{ left: 12, right: 12 }}
-                >
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="bucket"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent />}
-                  />
-                  <ChartLegend content={<ChartLegendContent />} />
-                  <Line
-                    dataKey="revenue"
-                    type="monotone"
-                    stroke="var(--color-revenue)"
-                    strokeWidth={2}
-                    dot={true}
-                  />
-                  <Line
-                    dataKey="expenses"
-                    type="monotone"
-                    stroke="var(--color-expenses)"
-                    strokeWidth={2}
-                    dot={true}
-                  />
-                </LineChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
+          <RevenueExpenseChart
+            orders={orders}
+            expenses={expenses}
+            range={range}
+          />
 
           {/* Payment method distribution */}
           <Card>

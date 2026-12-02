@@ -27,7 +27,13 @@ import {
 } from '@/components/ui/carousel'
 import { useToast } from '@/components/ui/use-toast'
 
-const DisplayImages = ({ productData }: { productData: Product }) => {
+const DisplayImages = ({
+  productData,
+  onImageDeleted,
+}: {
+  productData: Product
+  onImageDeleted?: (imgUrl: string) => void
+}) => {
   // States
   const [images, setImages] = useState<string[]>()
 
@@ -55,6 +61,7 @@ const DisplayImages = ({ productData }: { productData: Product }) => {
     if (data) {
       setImages(newImages)
       if (productData.images && newImages) productData.images = newImages
+      onImageDeleted?.(imgUrl)
 
       await queryClient.invalidateQueries({ queryKey: ['products', 'product'] })
       toast({ title: 'Bild erfolgreich gelöscht!✅', duration: 2000 })

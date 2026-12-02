@@ -76,6 +76,16 @@ export const useUpdateAppData = () => {
         throw error
       }
 
+      // No error but 0 rows: the key doesn't exist in the DB (seed migration
+      // not applied) or RLS hid it (e.g. session expired). Throw so the
+      // caller's onError toast shows instead of a false success. No upsert:
+      // `key` has no known unique constraint (seeds use INSERT ... WHERE NOT EXISTS).
+      if (!data || data.length === 0) {
+        throw new Error(
+          `Einstellung "${key}" wurde nicht gespeichert: kein Eintrag in AppData gefunden.`,
+        )
+      }
+
       return data
     },
     onSuccess: async () => {

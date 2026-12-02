@@ -7,8 +7,9 @@ import { getTableNumbers, useAppData } from '@/data/useAppData'
 import { OrdersAndItemsV2 } from '@/data/useOrders'
 import { Product } from '@/data/useProducts'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
+import { useOnlineStatus } from '@/lib/useOnlineStatus'
 import { supabase } from '@/services/supabase'
-import { AlertTriangle, ShoppingCart, Trash2 } from 'lucide-react'
+import { AlertTriangle, ShoppingCart, Trash2, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -59,6 +60,7 @@ const MenuCart = ({
   )
   const [showCheckout, setShowCheckout] = useState(false)
   const [isCreatingTestOrder, setIsCreatingTestOrder] = useState(false)
+  const isOnline = useOnlineStatus()
 
   const total = totalPrice(products)
 
@@ -284,12 +286,24 @@ const MenuCart = ({
                 </p>
               )}
 
+              {/* Offline: no checkout, or the payment could half-fail */}
+              {!isOnline && (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 text-sm text-amber-700"
+                >
+                  <WifiOff className="h-4 w-4 shrink-0" />
+                  Keine Internetverbindung – Bestellen ist gerade nicht möglich.
+                </p>
+              )}
+
               {/* Pay button */}
               <Button
                 className="w-full"
                 size="lg"
-                disabled={total < 100}
+                disabled={total < 100 || !isOnline}
                 onClick={() => {
+                  if (!navigator.onLine) return
                   if (!validateStock()) return
                   setOpen(false)
                   setShowCheckout(true)

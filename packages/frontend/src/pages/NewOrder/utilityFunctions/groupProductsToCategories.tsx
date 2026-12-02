@@ -1,7 +1,7 @@
 import { Category } from '@/data/useProductCategories'
 import { ProductWithVariations } from '@/lib/customTypes'
 
-import { GroupedProducts } from '../NewOrder'
+import { type GroupedProducts } from '../orderCartLogic'
 
 export function groupProductsToCategories(
   dataCategories: Category[],

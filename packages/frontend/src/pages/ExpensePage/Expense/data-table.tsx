@@ -37,11 +37,13 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   dataDates?: string[]
+  title?: string
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
+  title = 'Gesamtausgaben (Alle Zeit)',
   // dataDates,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
@@ -130,7 +132,7 @@ export function DataTable<TData, TValue>({
           /> */}
         </div>
       </div>
-      <Label className="font-bold">Gesamtausgaben (Alle Zeit)</Label>
+      <Label className="font-bold">{title}</Label>
       <div className="mt-2 rounded-md border">
         <Table>
           <TableHeader>

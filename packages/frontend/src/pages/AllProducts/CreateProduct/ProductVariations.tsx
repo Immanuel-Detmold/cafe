@@ -1,23 +1,130 @@
 import { Variation } from '@/lib/customTypes'
 import { Label } from '@radix-ui/react-label'
 import { Trash2 } from 'lucide-react'
+import { ComponentPropsWithoutRef, ReactNode, forwardRef } from 'react'
 
 import InfoIconPopover from '@/components/InfoIconPopover'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+
+import OptionImagePicker, { OptionImageChoice } from './OptionImagePicker'
 
 interface ProductVariationsProps {
   options: Variation[]
   extras: Variation[]
   onUpdateOptions: (newOptions: Variation[]) => void
   onUpdateExtras: (newExtras: Variation[]) => void
+  splitOnMenu: boolean
+  onSplitOnMenuChange: (value: boolean) => void
+  imageChoices: OptionImageChoice[]
 }
+
+const DeleteButton = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<typeof Button>
+>((props, ref) => (
+  <Button
+    ref={ref}
+    variant="ghost"
+    size="icon"
+    title="Entfernen"
+    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
+    {...props}
+  >
+    <Trash2 className="h-4 w-4" />
+  </Button>
+))
+DeleteButton.displayName = 'DeleteButton'
+
+// One option/extra row: [optional image] [name] [price €] [delete]
+const VariationRow = ({
+  item,
+  itemLabel,
+  namePlaceholder,
+  onChange,
+  onDelete,
+  leading,
+}: {
+  item: Variation
+  itemLabel: 'Option' | 'Extra'
+  namePlaceholder: string
+  onChange: (field: 'name' | 'price', value: string) => void
+  onDelete: () => void
+  leading?: ReactNode
+}) => (
+  <div className="flex items-center gap-2">
+    {leading}
+    <Input
+      placeholder={namePlaceholder}
+      value={item.name}
+      onChange={(e) => onChange('name', e.target.value)}
+      className="min-w-0 flex-1"
+    />
+    <div className="relative w-24 shrink-0">
+      <Input
+        type="text"
+        inputMode="numeric"
+        placeholder="0,00"
+        value={item.price}
+        onChange={(e) => onChange('price', e.target.value)}
+        className="pr-7 text-right"
+      />
+      <span className="text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm">
+        €
+      </span>
+    </div>
+    {item.name.trim() === '' && item.price.trim() === '' ? (
+      // Empty, freshly added row: nothing to lose, remove right away
+      <DeleteButton onClick={onDelete} />
+    ) : (
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <DeleteButton />
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {itemLabel} „{item.name.trim() || 'ohne Namen'}“ entfernen?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Die Änderung wird erst beim Speichern des Produkts übernommen.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={onDelete}
+            >
+              Entfernen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )}
+  </div>
+)
 
 export function ProductVariations({
   options,
   extras,
   onUpdateOptions,
   onUpdateExtras,
+  splitOnMenu,
+  onSplitOnMenuChange,
+  imageChoices,
 }: ProductVariationsProps) {
   const handlePriceChange = (inputValue: string) => {
     inputValue = inputValue.replace(/\D/g, '')
@@ -79,34 +186,46 @@ export function ProductVariations({
           <Label className="font-bold">Produktoptionen</Label>
           <InfoIconPopover text="Wenn bei einer Bestellung eine Produktoption ausgewählt wird, ersetzt der Preis der Option den normalen Produktpreis." />
         </div>
+        <div className="mb-4 flex items-center">
+          <Switch
+            id="menu-split-options"
+            checked={splitOnMenu}
+            onCheckedChange={onSplitOnMenuChange}
+          />
+          <label htmlFor="menu-split-options" className="ml-2">
+            Optionen einzeln auf Menükarte anzeigen
+          </label>
+          <InfoIconPopover text="Jede Produktoption erscheint auf der Menükarte als eigener Eintrag mit eigenem Preis. Über das Bild-Symbol neben einer Option kannst du ihr eines der Produktbilder zuordnen. Ohne zugeordnetes Bild wird das erste Produktbild verwendet." />
+        </div>
         <div className="space-y-2">
           {options.map((option) => (
-            <div key={option.id} className="flex items-center space-x-2">
-              <Input
-                placeholder="Optionsname"
-                value={option.name}
-                onChange={(e) =>
-                  updateVariation('option', option.id, 'name', e.target.value)
-                }
-                className="flex-grow"
-              />
-              <Input
-                type="text"
-                placeholder="Preis"
-                value={option.price}
-                onChange={(e) =>
-                  updateVariation('option', option.id, 'price', e.target.value)
-                }
-                className="w-24"
-              />
-              <Button
-                variant="destructive"
-                size="icon"
-                onClick={() => deleteVariation('option', option.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+            <VariationRow
+              key={option.id}
+              item={option}
+              itemLabel="Option"
+              namePlaceholder="Optionsname"
+              onChange={(field, value) =>
+                updateVariation('option', option.id, field, value)
+              }
+              onDelete={() => deleteVariation('option', option.id)}
+              leading={
+                splitOnMenu && (
+                  <OptionImagePicker
+                    value={option.image}
+                    choices={imageChoices}
+                    onChange={(url) =>
+                      onUpdateOptions(
+                        options.map((item) =>
+                          item.id === option.id
+                            ? { ...item, image: url }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                )
+              }
+            />
           ))}
         </div>
         <Button
@@ -127,32 +246,16 @@ export function ProductVariations({
 
         <div className="space-y-2">
           {extras.map((extra) => (
-            <div key={extra.id} className="flex items-center space-x-2">
-              <Input
-                placeholder="Extraname"
-                value={extra.name}
-                onChange={(e) =>
-                  updateVariation('extra', extra.id, 'name', e.target.value)
-                }
-                className="flex-grow"
-              />
-              <Input
-                type="text"
-                placeholder="Preis"
-                value={extra.price}
-                onChange={(e) =>
-                  updateVariation('extra', extra.id, 'price', e.target.value)
-                }
-                className="w-24"
-              />
-              <Button
-                variant="destructive"
-                size="icon"
-                onClick={() => deleteVariation('extra', extra.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+            <VariationRow
+              key={extra.id}
+              item={extra}
+              itemLabel="Extra"
+              namePlaceholder="Extraname"
+              onChange={(field, value) =>
+                updateVariation('extra', extra.id, field, value)
+              }
+              onDelete={() => deleteVariation('extra', extra.id)}
+            />
           ))}
         </div>
         <Button

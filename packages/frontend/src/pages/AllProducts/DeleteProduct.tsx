@@ -64,7 +64,8 @@ const DeleteProduct = ({ product }: { product: Product }) => {
             Möchtest du das Produkt wirklich löschen?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Diese Aktion kann nicht rückgängig gemacht werden.
+            Das Produkt landet im Papierkorb und kann dort wiederhergestellt
+            werden. Die Bilder werden dabei endgültig gelöscht.
           </AlertDialogDescription>
         </AlertDialogHeader>
 

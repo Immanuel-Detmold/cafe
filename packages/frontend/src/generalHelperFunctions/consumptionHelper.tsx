@@ -2,6 +2,19 @@ import { OrderItem } from '@/data/useOrders'
 import { Product } from '@/data/useProducts'
 import { ConsumptionType } from '@/pages/AllProducts/CreateProduct/CreateProductV2'
 
+/**
+ * Parses a consumption quantity ("1.5" or German "1,5") as a decimal number.
+ * parseInt would truncate "1.5" to 1. Empty/invalid input counts as 0.
+ */
+export const parseConsumptionQuantity = (quantity: string): number => {
+  const value = Number(quantity.trim().replace(',', '.'))
+  return Number.isFinite(value) ? value : 0
+}
+
+// Round away float noise (0.1 + 0.2) and render without trailing zeros.
+const formatConsumptionQuantity = (value: number): string =>
+  String(Math.round(value * 1000) / 1000)
+
 export const getAllConsumptions = (
   orderItems: OrderItem[],
   productData: Product[],
@@ -20,9 +33,9 @@ export const getAllConsumptions = (
         const consumption = productConsumption.map((consumption) => {
           return {
             ...consumption,
-            quantity: (
-              parseInt(consumption.quantity) * item.quantity
-            ).toString(),
+            quantity: formatConsumptionQuantity(
+              parseConsumptionQuantity(consumption.quantity) * item.quantity,
+            ),
           }
         })
 
@@ -34,9 +47,10 @@ export const getAllConsumptions = (
           if (index !== -1) {
             const c = consumptions[index]
             if (c) {
-              c.quantity = (
-                parseInt(c.quantity) + parseInt(consumption.quantity)
-              ).toString()
+              c.quantity = formatConsumptionQuantity(
+                parseConsumptionQuantity(c.quantity) +
+                  parseConsumptionQuantity(consumption.quantity),
+              )
             }
 
             // If Consumption is not in the list then add it

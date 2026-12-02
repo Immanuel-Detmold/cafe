@@ -2,12 +2,12 @@ import { useExpensesQuery } from '@/data/useExpense'
 import { useOrdersAndItemsQueryV2 } from '@/data/useOrders'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import { convertToSupabaseDate } from '@/generalHelperFunctions/dateHelperFunctions'
-import {
-  getSumExpenses,
-  getSumOrdersV2,
-} from '@/pages/Statistic/helperFunctions'
+import { getSumPriceCents } from '@/pages/Statistic/helperFunctions'
 import { ChevronsUpDown, Loader2Icon } from 'lucide-react'
 
+import { DateRange, Granularity } from '@/components/DateRangeFilter'
+import RevenueExpenseChart from '@/components/RevenueExpenseChart'
+import { RevenueStreamIcon } from '@/components/RevenueStreamSelect'
 import { Button } from '@/components/ui/button'
 import {
   Collapsible,
@@ -16,49 +16,67 @@ import {
 } from '@/components/ui/collapsible'
 import { Label } from '@/components/ui/label'
 
-import { LineChartComponent } from './LineChart'
-
 type expenseProps = {
-  startDate: Date
-  endDate: Date
+  range: DateRange
+  granularity: Granularity
+  // undefined = all revenue streams
+  revenueStreamId?: number
 }
 
-const ExpenseStatistics = ({ startDate, endDate }: expenseProps) => {
-  // Initialize
-  const StartDate = startDate
-  const EndDate = endDate
+// Short heading for the KPI cards, e.g. "Jahr 2026", "Dezember 2026"
+const formatRangeLabel = (range: DateRange, granularity: Granularity) => {
+  const from = range.from.toLocaleDateString('de-DE')
+  const to = range.to.toLocaleDateString('de-DE')
+  switch (granularity) {
+    case 'year':
+      return `Jahr ${range.from.getFullYear()}`
+    case 'month':
+      return range.from.toLocaleDateString('de-DE', {
+        month: 'long',
+        year: 'numeric',
+      })
+    case 'day':
+      return from
+    default:
+      return from === to ? from : `${from} – ${to}`
+  }
+}
+
+const ExpenseStatistics = ({
+  range,
+  granularity,
+  revenueStreamId,
+}: expenseProps) => {
+  const startDate = convertToSupabaseDate(range.from)
+  const endDate = convertToSupabaseDate(range.to)
 
   // Request data
-  const { data: ordersYear, isLoading: l2 } = useOrdersAndItemsQueryV2({
+  const { data: orders, isLoading: l2 } = useOrdersAndItemsQueryV2({
     statusList: ['finished'],
-    searchTerm: '',
-    categories: [],
-    products: [],
-    startDate: convertToSupabaseDate(StartDate),
-    endDate: convertToSupabaseDate(EndDate),
+    startDate,
+    endDate,
+    revenue_stream_id: revenueStreamId,
   })
 
-  const { data: expensesYear, isLoading: l1 } = useExpensesQuery({
-    startDate: convertToSupabaseDate(StartDate),
-    endDate: convertToSupabaseDate(EndDate),
+  const { data: expenses, isLoading: l1 } = useExpensesQuery({
+    startDate,
+    endDate,
   })
 
-  // Preprocess data
-  // Sum turnover this year
-  const turnover = !ordersYear
-    ? '...'
-    : getSumOrdersV2(ordersYear, StartDate, EndDate)
+  // Turnover: same revenue definition as the Statistik page (excludes
+  // free_drink/youth/cafe_card payments, see getSumPriceCents)
+  const turnover = orders ? getSumPriceCents(orders) : undefined
 
-  // Sum expenses
-  const sumExpenses = !expensesYear
-    ? '...'
-    : getSumExpenses(expensesYear, StartDate, EndDate)
+  // Sum expenses (not linked to revenue streams, always all expenses)
+  const sumExpenses = expenses ? getSumPriceCents(expenses) : undefined
 
   // Profit
-  let profit = 0
-  if (turnover !== '...' && sumExpenses !== '...') {
-    profit = turnover - sumExpenses
-  }
+  const profit =
+    turnover !== undefined && sumExpenses !== undefined
+      ? turnover - sumExpenses
+      : undefined
+
+  const rangeLabel = formatRangeLabel(range, granularity)
 
   return (
     <>
@@ -70,32 +88,37 @@ const ExpenseStatistics = ({ startDate, endDate }: expenseProps) => {
         </Label>
       )}
 
-      <div className="mt-2 grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Current year  turnover*/}
+      <div className="mt-4 grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Turnover */}
         <div className="grid grid-cols-1 gap-1 rounded-lg border p-2">
-          <Label className="text-base">{StartDate.getFullYear()}</Label>
+          <Label className="text-base">{rangeLabel}</Label>
           <Label className="text-2xl font-bold">
-            {turnover !== '...'
-              ? centsToEuro(turnover).toString() + '€'
-              : '...'}
+            {turnover !== undefined ? centsToEuro(turnover) + '€' : '...'}
           </Label>
-          <Label className="text-muted-foreground">Umsatz</Label>
+          <div className="flex items-center gap-2">
+            <RevenueStreamIcon
+              value={revenueStreamId === undefined ? 'all' : revenueStreamId}
+            />
+            <Label className="text-muted-foreground">Umsatz</Label>
+          </div>
         </div>
 
-        {/* Current year  expense*/}
+        {/* Expenses */}
         <div className="grid grid-cols-1 gap-1 rounded-lg border p-2">
-          <Label className="text-base">{StartDate.getFullYear()}</Label>
+          <Label className="text-base">{rangeLabel}</Label>
           <Label className="text-2xl font-bold">
-            {sumExpenses !== '...' ? centsToEuro(sumExpenses) + '€' : '...'}
+            {sumExpenses !== undefined ? centsToEuro(sumExpenses) + '€' : '...'}
           </Label>
-          <Label className="text-muted-foreground">Ausgaben</Label>
+          <Label className="text-muted-foreground">
+            Ausgaben{revenueStreamId !== undefined && ' (alle Gruppen)'}
+          </Label>
         </div>
 
-        {/* Current year  profit*/}
+        {/* Profit */}
         <div className="grid grid-cols-1 gap-1 rounded-lg border p-2">
-          <Label className="text-base">{StartDate.getFullYear()}</Label>
+          <Label className="text-base">{rangeLabel}</Label>
           <Label className="text-2xl font-bold">
-            {profit !== 0 ? centsToEuro(profit) + '€' : '...'}
+            {profit !== undefined ? centsToEuro(profit) + '€' : '...'}
           </Label>
           <Label className="text-muted-foreground">Gewinn</Label>
         </div>
@@ -110,11 +133,14 @@ const ExpenseStatistics = ({ startDate, endDate }: expenseProps) => {
           </div>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          {expensesYear && ordersYear && (
-            <LineChartComponent
-              expensesYear={expensesYear}
-              ordersYear={ordersYear}
-            />
+          {expenses && orders && (
+            <div className="mb-2 mt-2">
+              <RevenueExpenseChart
+                orders={orders}
+                expenses={expenses}
+                range={range}
+              />
+            </div>
           )}
         </CollapsibleContent>
       </Collapsible>

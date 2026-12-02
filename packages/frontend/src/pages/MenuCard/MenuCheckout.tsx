@@ -1,8 +1,9 @@
 import { Product } from '@/data/useProducts'
 import { loadSumUpScript } from '@/data/useSumUpWidget'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
+import { useOnlineStatus } from '@/lib/useOnlineStatus'
 import { supabase } from '@/services/supabase'
-import { ArrowLeft, CheckCircle, Loader2, XCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle, Loader2, WifiOff, XCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -66,6 +67,7 @@ const MenuCheckout = ({
   const checkoutIdRef = useRef<string | null>(null)
   const mountedRef = useRef(true)
   const verifyCalledRef = useRef(false)
+  const isOnline = useOnlineStatus()
 
   const total = totalPrice(products)
 
@@ -281,23 +283,39 @@ const MenuCheckout = ({
               </Button>
               <p className="text-lg font-bold">{centsToEuro(total)} €</p>
             </div>
-            {checkoutId && merchantCode && (
-              <MenuWalletButtons
-                checkoutId={checkoutId}
-                amountCents={total}
-                merchantCode={merchantCode}
-                onSuccess={() => {
-                  if (verifyCalledRef.current) return
-                  verifyCalledRef.current = true
-                  void handlePaymentSuccess()
-                }}
-                onError={(message) => {
-                  setErrorMessage(message)
-                  setState('error')
-                }}
-              />
+            {!isOnline && (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+              >
+                <WifiOff className="h-4 w-4 shrink-0" />
+                Keine Internetverbindung – bitte warte mit dem Bezahlen, bis du
+                wieder online bist.
+              </p>
             )}
-            <div id="sumup-card-widget" className="min-h-[300px]" />
+            {/* Block input while offline (the SumUp iframe stays mounted) */}
+            <div
+              aria-disabled={!isOnline}
+              className={`flex flex-col gap-4 ${isOnline ? '' : 'pointer-events-none opacity-50'}`}
+            >
+              {checkoutId && merchantCode && (
+                <MenuWalletButtons
+                  checkoutId={checkoutId}
+                  amountCents={total}
+                  merchantCode={merchantCode}
+                  onSuccess={() => {
+                    if (verifyCalledRef.current) return
+                    verifyCalledRef.current = true
+                    void handlePaymentSuccess()
+                  }}
+                  onError={(message) => {
+                    setErrorMessage(message)
+                    setState('error')
+                  }}
+                />
+              )}
+              <div id="sumup-card-widget" className="min-h-[300px]" />
+            </div>
           </div>
         )}
 
@@ -339,11 +357,23 @@ const MenuCheckout = ({
             <XCircle className="text-destructive h-16 w-16" />
             <h2 className="text-xl font-bold">Fehler</h2>
             <p className="text-muted-foreground">{errorMessage}</p>
+            {!isOnline && (
+              <p
+                role="status"
+                className="flex items-center gap-2 text-sm text-amber-700"
+              >
+                <WifiOff className="h-4 w-4 shrink-0" />
+                Keine Internetverbindung – versuche es erneut, sobald du wieder
+                online bist.
+              </p>
+            )}
             <div className="flex gap-2">
               <Button variant="outline" onClick={onBack}>
                 Zurück
               </Button>
-              <Button onClick={handleRetry}>Erneut versuchen</Button>
+              <Button onClick={handleRetry} disabled={!isOnline}>
+                Erneut versuchen
+              </Button>
             </div>
           </div>
         )}

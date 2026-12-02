@@ -21,7 +21,7 @@ describe('convertUTCToYear', () => {
 })
 
 describe('getGroupedMonthsPrice', () => {
-  it('returns {"August": 430, "Juli": 11, "Juni": 2222 }', () => {
+  it('groups dataA (priceA) and dataB (priceB) per month, cents to euro', () => {
     const dataA = [
       { price: 100, created_at: '2023-06-15' },
       { price: 50, created_at: '2023-07-20' },
@@ -30,19 +30,20 @@ describe('getGroupedMonthsPrice', () => {
       { price: 300, purchase_date: '2023-06-25' },
       { price: 25, purchase_date: '2023-08-10' },
     ]
+    // Prices come in as cents and are returned in euro
     const result = [
-      { month: 'Januar', desktop: 0, mobile: 0 },
-      { month: 'Februar', desktop: 0, mobile: 0 },
-      { month: 'März', desktop: 0, mobile: 0 },
-      { month: 'April', desktop: 0, mobile: 0 },
-      { month: 'Mai', desktop: 0, mobile: 0 },
-      { month: 'Juni', desktop: 100, mobile: 300 },
-      { month: 'Juli', desktop: 50, mobile: 0 },
-      { month: 'August', desktop: 0, mobile: 25 },
-      { month: 'September', desktop: 0, mobile: 0 },
-      { month: 'Oktober', desktop: 0, mobile: 0 },
-      { month: 'November', desktop: 0, mobile: 0 },
-      { month: 'Dezember', desktop: 0, mobile: 0 },
+      { month: 'Januar', priceA: 0, priceB: 0 },
+      { month: 'Februar', priceA: 0, priceB: 0 },
+      { month: 'März', priceA: 0, priceB: 0 },
+      { month: 'April', priceA: 0, priceB: 0 },
+      { month: 'Mai', priceA: 0, priceB: 0 },
+      { month: 'Juni', priceA: 1, priceB: 3 },
+      { month: 'Juli', priceA: 0.5, priceB: 0 },
+      { month: 'August', priceA: 0, priceB: 0.25 },
+      { month: 'September', priceA: 0, priceB: 0 },
+      { month: 'Oktober', priceA: 0, priceB: 0 },
+      { month: 'November', priceA: 0, priceB: 0 },
+      { month: 'Dezember', priceA: 0, priceB: 0 },
     ]
 
     expect(groupPriceByMonth(combineData(dataA, dataB))).toEqual(result)

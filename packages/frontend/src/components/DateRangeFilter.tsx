@@ -1,3 +1,4 @@
+import { getStoredDateRange, setStoredDateRange } from '@/data/dateRangeStore'
 import {
   getEndOfDayFromDate,
   getEndOfMonth,
@@ -18,6 +19,7 @@ import {
   ChevronRight,
   Sun,
 } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -93,19 +95,21 @@ const shiftReference = (
   return next
 }
 
-interface DateRangeControlsProps {
+interface DateRangeFilterProps {
   granularity: Granularity
   range: DateRange
   onChange: (range: DateRange, granularity: Granularity) => void
   disabled?: boolean
 }
 
-const DateRangeControls = ({
+// Date range filter ("Tag | Woche | Monat | Jahr", arrows, quick ranges,
+// Von/Bis) used by the Statistik and Ausgaben pages.
+const DateRangeFilter = ({
   granularity,
   range,
   onChange,
   disabled = false,
-}: DateRangeControlsProps) => {
+}: DateRangeFilterProps) => {
   const applyPreset = (value: Exclude<Granularity, 'custom'>) => {
     onChange(buildRange(value, range.from), value)
   }
@@ -192,7 +196,7 @@ const DateRangeControls = ({
         )}
 
         {/* Quick-range shortcuts */}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Button
             type="button"
             variant="outline"
@@ -324,4 +328,36 @@ const DateRangeControls = ({
   )
 }
 
-export default DateRangeControls
+export default DateRangeFilter
+
+// Range + granularity state persisted per page in localStorage
+// (data/dateRangeStore.ts). Falls back to the current period of
+// defaultGranularity.
+export const useStoredDateRange = (
+  page: string,
+  defaultGranularity: Exclude<Granularity, 'custom'>,
+) => {
+  const [state, setState] = useState<{
+    range: DateRange
+    granularity: Granularity
+  }>(() => {
+    const stored = getStoredDateRange(page)
+    if (stored) {
+      return {
+        range: { from: stored.from, to: stored.to },
+        granularity: stored.granularity,
+      }
+    }
+    return {
+      range: buildRange(defaultGranularity, new Date()),
+      granularity: defaultGranularity,
+    }
+  })
+
+  const setRange = (range: DateRange, granularity: Granularity) => {
+    setState({ range, granularity })
+    setStoredDateRange(page, { ...range, granularity })
+  }
+
+  return { range: state.range, granularity: state.granularity, setRange }
+}

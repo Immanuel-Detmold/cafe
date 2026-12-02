@@ -1,67 +1,65 @@
 import { useExpensesQuery } from '@/data/useExpense'
-import { useOrdersAndItemsQueryV2 } from '@/data/useOrders'
-import {
-  getEndOfYear,
-  getStartOfYear,
-} from '@/generalHelperFunctions/dateHelperFunctions'
-import { getDistinctYears } from '@/pages/Statistic/helperFunctions'
+import { useSelectedRevenueStream } from '@/data/useRevenueStreams.tsx'
+import { convertToSupabaseDate } from '@/generalHelperFunctions/dateHelperFunctions'
 import { ChevronLeftIcon } from 'lucide-react'
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import DateRangeFilter, {
+  useStoredDateRange,
+} from '@/components/DateRangeFilter'
+import { RevenueStreamSelect } from '@/components/RevenueStreamSelect'
 import { Button } from '@/components/ui/button'
 
-import PickYear from '../PickYear'
 import ExpenseStatistics from './ExpenseStatistics'
 import Columns from './columns'
 import { DataTable } from './data-table'
 
-type selectedDateProp = {
-  startDate: Date
-  endDate: Date
-}
+export default function ExpenseTable() {
+  // Date range (own selection, persisted per device; default: current year)
+  const { range, granularity, setRange } = useStoredDateRange('expense', 'year')
 
-export default function UserActions() {
-  // State
-  const [selectedYear, setSelectedYear] = useState<selectedDateProp>({
-    startDate: getStartOfYear(new Date()),
-    endDate: getEndOfYear(new Date()),
-  })
+  // Revenue stream filter (own selection, not shared with other pages)
+  const { selectedRevenueStream, setSelectedRevenueStream, revenueStreamId } =
+    useSelectedRevenueStream('expense')
 
   // Hooks
   const navigate = useNavigate()
 
-  // Data
-  const { data: expenses } = useExpensesQuery({})
-  const { data: orders } = useOrdersAndItemsQueryV2({})
+  // Data (same query key as in ExpenseStatistics, so it is fetched once)
+  const { data: expenses } = useExpensesQuery({
+    startDate: convertToSupabaseDate(range.from),
+    endDate: convertToSupabaseDate(range.to),
+  })
   const columns = Columns()
-  // More Data
-  const distinctYears = !orders ? [] : getDistinctYears(orders)
-  const distinctExpensesYears = !expenses ? [] : getDistinctYears(expenses)
-  const distinctYearsAll = [
-    ...new Set([...distinctYears, ...distinctExpensesYears]),
-  ]
 
   return (
     <div className="container mx-auto py-10">
-      {/* Select time window */}
-      <div className="flex space-x-2">
-        <PickYear
-          selectedYear={selectedYear}
-          setSelectedYear={setSelectedYear}
-          distinctYears={distinctYearsAll}
+      {/* Revenue stream + time range */}
+      <div className="flex flex-col gap-4">
+        <RevenueStreamSelect
+          value={selectedRevenueStream}
+          onChange={setSelectedRevenueStream}
+        />
+        <DateRangeFilter
+          granularity={granularity}
+          range={range}
+          onChange={setRange}
         />
       </div>
+
       {/* Statistics */}
-      {expenses && (
-        <ExpenseStatistics
-          startDate={selectedYear.startDate}
-          endDate={selectedYear.endDate}
-        />
-      )}
+      <ExpenseStatistics
+        range={range}
+        granularity={granularity}
+        revenueStreamId={revenueStreamId}
+      />
 
       {/* Table */}
-      {expenses && <DataTable columns={columns} data={expenses} />}
+      <DataTable
+        columns={columns}
+        data={expenses ?? []}
+        title="Ausgaben im Zeitraum"
+      />
 
       <div className="flex justify-between">
         <Button

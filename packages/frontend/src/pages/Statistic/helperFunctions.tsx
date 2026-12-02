@@ -10,49 +10,35 @@ import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 // would double-count that money.
 const NON_REVENUE_PAYMENT_METHODS = ['free_drink', 'youth', 'cafe_card']
 
+// True if an order counts as revenue (see NON_REVENUE_PAYMENT_METHODS).
+export const isRevenueOrder = (order: { payment_method?: string }) =>
+  !NON_REVENUE_PAYMENT_METHODS.includes(order.payment_method ?? '')
+
+// Keeps only the orders that count as revenue (e.g. for revenue charts).
+export const filterRevenueOrders = <T extends { payment_method?: string }>(
+  dataOrders: T[],
+): T[] => dataOrders.filter(isRevenueOrder)
+
+// Sum of revenue orders in cents (for profit math). The single "Umsatz"
+// definition for both the Statistik and the Ausgaben page.
+export const getSumPriceCents = <
+  T extends { price: number; payment_method?: string },
+>(
+  dataOrders: T[],
+): number => {
+  return filterRevenueOrders(dataOrders).reduce(
+    (total, order) => total + order.price,
+    0,
+  )
+}
+
 // Get Sum Price of Orders
 export const getSumPriceData = <
   T extends { price: number; payment_method?: string },
 >(
   dataOrders: T[],
 ) => {
-  const sum = dataOrders
-    .filter(
-      (order) =>
-        !NON_REVENUE_PAYMENT_METHODS.includes(order.payment_method ?? ''),
-    )
-    .reduce((total, order) => total + order.price, 0)
-  return centsToEuro(sum)
-}
-
-// Like getSumPriceData but returns the raw sum in cents (for profit math).
-export const getSumPriceCents = <
-  T extends { price: number; payment_method?: string },
->(
-  dataOrders: T[],
-): number => {
-  return dataOrders
-    .filter(
-      (order) =>
-        !NON_REVENUE_PAYMENT_METHODS.includes(order.payment_method ?? ''),
-    )
-    .reduce((total, order) => total + order.price, 0)
-}
-
-// !!! CHECK IF CORRECT
-export const getSumOrdersV2 = (
-  dataOrders: OrdersAndItems,
-  startDate: Date,
-  endDate: Date,
-) => {
-  const sum = dataOrders.reduce((total, order) => {
-    const orderDate = new Date(order.created_at)
-    if (orderDate >= startDate && orderDate <= endDate) {
-      return total + order.price
-    }
-    return total
-  }, 0)
-  return sum
+  return centsToEuro(getSumPriceCents(dataOrders))
 }
 
 // Get Sum of Cafe Cards
@@ -72,19 +58,30 @@ export const getSumCafeCardsOrders = (dataOrders: OrdersAndItems) => {
   return sum
 }
 
-export const getSumCafeCardsGrouped = (dataCards: CafeCard[]) => {
-  let tenCardCount = 0
-  let fiveCardCount = 0
+export type CafeCardGroup = { price: number; count: number }
+
+// Count sold cafe cards per card value (cents), highest value first.
+// Every amount is counted, not only 10 € / 5 €.
+export const getSumCafeCardsGrouped = (
+  dataCards: CafeCard[],
+): CafeCardGroup[] => {
+  const counts = new Map<number, number>()
   dataCards.forEach((card) => {
-    if (card.price === 1000) {
-      tenCardCount++
-    }
-    if (card.price === 500) {
-      fiveCardCount++
-    }
+    counts.set(card.price, (counts.get(card.price) ?? 0) + 1)
   })
-  return { tenCardCount, fiveCardCount }
+  return [...counts.entries()]
+    .map(([price, count]) => ({ price, count }))
+    .sort((a, b) => b.price - a.price)
 }
+
+// "10€ x 2 | 5€ x 1 | 2,50€ x 3" (whole euros without decimals)
+export const formatCafeCardGroups = (groups: CafeCardGroup[]): string =>
+  groups
+    .map(({ price, count }) => {
+      const euro = price % 100 === 0 ? String(price / 100) : centsToEuro(price)
+      return `${euro}€ x ${count}`
+    })
+    .join(' | ')
 
 // Get Distinct Dates
 export const getDistinctDates = <T extends { created_at: string }>(

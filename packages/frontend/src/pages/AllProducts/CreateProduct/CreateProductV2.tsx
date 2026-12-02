@@ -8,8 +8,8 @@ import {
 } from '@/data/useProducts'
 import { useUser } from '@/data/useUser'
 import {
-  EuroToCents,
   centsToEuro,
+  parsePriceInputToCents,
 } from '@/generalHelperFunctions/currencyHelperFunction'
 import { Variation } from '@/lib/customTypes'
 import { formatCentsToEuroString } from '@/pages/NewOrder/utilityFunctions/handleOrder'
@@ -31,10 +31,16 @@ import DeleteProduct from '../DeleteProduct'
 import Consumption from './Consumption'
 import DisplayImages from './DisplayImages'
 import FileUpload from './FileUpload'
+import { OptionImageChoice } from './OptionImagePicker'
 import { ProductVariations } from './ProductVariations'
 
 interface FileMap {
   [key: string]: File
+}
+
+type PendingOptionImage = {
+  optionId: string
+  fileKey: string
 }
 
 export type ConsumptionType = {
@@ -64,6 +70,9 @@ const CreateProductV2 = () => {
   const [showStockMenu, setShowStockMenu] = useState(true)
   const [isCafeCard, setIsCafeCard] = useState(false)
   const [showOnMenu, setShowOnMenu] = useState(true)
+  const [menuSplitOptions, setMenuSplitOptions] = useState(false)
+  // Already uploaded product images (kept in sync when one is deleted)
+  const [uploadedImages, setUploadedImages] = useState<string[]>([])
 
   // User State
   const [userRole, setUserRole] = useState('user')
@@ -147,8 +156,22 @@ const CreateProductV2 = () => {
       setMissingFields(false)
     }
 
-    if (price === '') {
-      setPrice('0')
+    // Never assume 0 for an empty price: EuroToCents('') would store NaN.
+    const priceInCents = parsePriceInputToCents(price)
+    if (priceInCents === null) {
+      toast({ title: 'Bitte einen Preis eingeben ❌' })
+      return
+    }
+    // Options/extras with a name but no price would otherwise be dropped silently.
+    const hasNamedVariationWithoutPrice = [...options, ...extras].some(
+      (item) =>
+        item.name.trim() !== '' && parsePriceInputToCents(item.price) === null,
+    )
+    if (hasNamedVariationWithoutPrice) {
+      toast({
+        title: 'Bitte für jede Option und jedes Extra einen Preis eingeben ❌',
+      })
+      return
     }
     // if userRole is user, then stop code execution
     if (userRole === 'user') {
@@ -167,11 +190,26 @@ const CreateProductV2 = () => {
           price: item.price
             .replace(',', '')
             .replace('.', '')
-            .replace(/^0+(?!\.)/, ''), // Remove leading zeroes
+            .replace(/^0+(?=\d)/, ''), // Remove leading zeroes, keep a lone "0"
         }))
 
-    const cleanedOptions = cleanAndFormatData(options)
-    const cleanedExtras = cleanAndFormatData(extras)
+    // Option images: keep uploaded ones, remember files that are still to be
+    // uploaded (resolved to their URL after the upload), drop stale ones.
+    const pendingOptionImages: PendingOptionImage[] = []
+    const cleanedOptions = cleanAndFormatData(options).map((option) => {
+      if (option.image && files[option.image]) {
+        pendingOptionImages.push({ optionId: option.id, fileKey: option.image })
+        return { ...option, image: null }
+      }
+      const image =
+        option.image && uploadedImages.includes(option.image)
+          ? option.image
+          : null
+      return { ...option, image }
+    })
+    const cleanedExtras = cleanAndFormatData(extras).map(
+      ({ id, name, price }) => ({ id, name, price }),
+    )
 
     const FilteredConsumption = consumption.filter(
       (item) => item.name !== '' && item.quantity !== '',
@@ -179,7 +217,7 @@ const CreateProductV2 = () => {
 
     const newProduct = {
       name: name,
-      price: EuroToCents(price),
+      price: priceInCents,
       category: category,
       method: method,
       consumption: FilteredConsumption,
@@ -196,6 +234,7 @@ const CreateProductV2 = () => {
       extras: cleanedExtras,
       is_cafe_card: isCafeCard,
       show_on_menu: showOnMenu,
+      menu_split_options: menuSplitOptions,
     }
 
     // New Product
@@ -206,7 +245,7 @@ const CreateProductV2 = () => {
             toast({
               title: 'Bilder werden hochgeladen...',
             })
-            await handleAddImages(product)
+            await handleAddImages(product, cleanedOptions, pendingOptionImages)
           } else {
             toast({
               title: 'Produkt wurde angelegt!✅',
@@ -237,7 +276,11 @@ const CreateProductV2 = () => {
                 title: 'Bilder werden hochgeladen...',
               })
 
-              await handleAddImages()
+              await handleAddImages(
+                undefined,
+                cleanedOptions,
+                pendingOptionImages,
+              )
             } else {
               toast({
                 title: 'Produkt wurde aktualisiert!✅',
@@ -251,22 +294,49 @@ const CreateProductV2 = () => {
     }
   }
 
-  const handleAddImages = async (product?: Product) => {
-    // const allFiles = Object.values(files)
-    // Compress images
-    const allCompressedFiles = Object.values(await compressAllFiles())
+  const handleAddImages = async (
+    product: Product | undefined,
+    savedOptions: Variation[],
+    pendingOptionImages: PendingOptionImage[],
+  ) => {
+    // Compress images (keys = FileUpload object URLs, in upload order)
+    const compressedFiles = await compressAllFiles()
+    const fileKeys = Object.keys(compressedFiles)
     // If product is not new
     const uploadProp = {
-      files: allCompressedFiles,
+      files: Object.values(compressedFiles),
       product: productData.data,
     }
     // If product is new
     if (product) {
       uploadProp.product = product
     }
+    const targetProduct = uploadProp.product
 
     upload_images.mutate(uploadProp, {
-      onSuccess: () => {
+      onSuccess: async (urls) => {
+        // Assign freshly uploaded images to the options they were picked for
+        if (urls && targetProduct && pendingOptionImages.length > 0) {
+          const urlByKey = new Map(
+            fileKeys.map((key, index) => [key, urls[index]]),
+          )
+          const resolvedOptions = savedOptions.map((option) => {
+            const pending = pendingOptionImages.find(
+              (p) => p.optionId === option.id,
+            )
+            const url = pending ? urlByKey.get(pending.fileKey) : undefined
+            return url ? { ...option, image: url } : option
+          })
+          try {
+            await updateProduct.mutateAsync({
+              updatedProduct: { options: resolvedOptions },
+              product_id: targetProduct.id,
+            })
+          } catch {
+            toast({ title: 'Fehler beim Zuordnen der Optionsbilder!❌' })
+          }
+        }
+
         setFiles({})
 
         navigate('/admin/all-products')
@@ -293,6 +363,14 @@ const CreateProductV2 = () => {
 
   // Get Product Images and Data for Edit Mode
   const productData = useProductQuery({ id: productId ? productId : undefined })
+
+  // Images that can be assigned to a product option
+  const imageChoices: OptionImageChoice[] = [
+    ...uploadedImages.map((url) => ({ url, pending: false })),
+    ...Object.keys(files)
+      .filter((key) => files[key]?.type.startsWith('image/'))
+      .map((url) => ({ url, pending: true })),
+  ]
 
   // Use Effect
   useEffect(() => {
@@ -324,6 +402,8 @@ const CreateProductV2 = () => {
             show_stock_menu,
             is_cafe_card,
             show_on_menu,
+            menu_split_options,
+            images,
           } = data
           setName(name)
           setPrice(centsToEuro(price))
@@ -379,6 +459,8 @@ const CreateProductV2 = () => {
           if (show_on_menu !== undefined) {
             setShowOnMenu(!!show_on_menu)
           }
+          setMenuSplitOptions(!!menu_split_options)
+          setUploadedImages(images ?? [])
         } else if (error) {
           console.error('Error fetching product data:', error)
         }
@@ -400,7 +482,12 @@ const CreateProductV2 = () => {
       <div className="mt-2 flex flex-col items-center overflow-x-hidden">
         <div className="w-full max-w-xl p-1">
           {productData.data?.images && productData.data.images.length > 0 && (
-            <DisplayImages productData={productData.data} />
+            <DisplayImages
+              productData={productData.data}
+              onImageDeleted={(url) =>
+                setUploadedImages((prev) => prev.filter((img) => img !== url))
+              }
+            />
           )}
 
           {/* Rest */}
@@ -656,6 +743,9 @@ const CreateProductV2 = () => {
             extras={extras}
             onUpdateOptions={setOptions}
             onUpdateExtras={setExtras}
+            splitOnMenu={menuSplitOptions}
+            onSplitOnMenuChange={setMenuSplitOptions}
+            imageChoices={imageChoices}
           />
 
           {/* Images */}

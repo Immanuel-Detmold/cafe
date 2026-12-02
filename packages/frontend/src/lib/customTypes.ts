@@ -5,6 +5,9 @@ export type Variation = {
   id: string
   name: string
   price: string
+  // Product options only: image URL (one of Products.images) shown when the
+  // product has menu_split_options enabled. Ignored for extras.
+  image?: string | null
 }
 
 export type ProductExtra = {
@@ -32,6 +35,7 @@ export type ProductWithVariations = {
   image: string | null
   images: string[] | null
   is_cafe_card: boolean
+  menu_split_options: boolean
   method: string | null
   name: string
   only_advertisement_screen: boolean

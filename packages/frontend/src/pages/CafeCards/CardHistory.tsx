@@ -1,4 +1,4 @@
-import { CafeCard, useCafeCards } from '@/data/useCafeCard'
+import { useCafeCards } from '@/data/useCafeCard'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import {
   convertToSupabaseDate,
@@ -16,6 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+
+import { groupCafeCardsByPurchase } from './cafeCardGroups'
 
 const currentYear = new Date().getFullYear()
 const YEARS = Array.from({ length: currentYear - 2023 }, (_, i) =>
@@ -35,21 +37,7 @@ const CardHistory = () => {
   const { data: cardData } = useCafeCards({ startDate, endDate })
 
   // Group cards by purchase_group_id (or fall back to timestamp second for legacy cards without a group id)
-  const groups = useMemo(() => {
-    if (!cardData) return []
-    const map = new Map<string, CafeCard[]>()
-    for (const card of cardData) {
-      const key: string =
-        card.purchase_group_id ?? card.created_at.substring(0, 19)
-      const existing = map.get(key)
-      if (existing) {
-        existing.push(card)
-      } else {
-        map.set(key, [card])
-      }
-    }
-    return Array.from(map.values())
-  }, [cardData])
+  const groups = useMemo(() => groupCafeCardsByPurchase(cardData), [cardData])
 
   return (
     <>
@@ -72,13 +60,12 @@ const CardHistory = () => {
 
       {/* Groups */}
       <div className="grid gap-4">
-        {groups.map((group) => {
-          const total = group.reduce((sum, c) => sum + c.price, 0)
+        {groups.map(({ key, cards: group, total }) => {
           const purchaseTime = formatDateToDateAndTime(group[0]!.created_at)
 
           return (
             <div
-              key={group[0]!.created_at.substring(0, 19)}
+              key={key}
               className="relative w-80 rounded-sm border-2 border-zinc-500 bg-zinc-900 p-4 text-white shadow-inner shadow-black"
             >
               {/* Header row */}

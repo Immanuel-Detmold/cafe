@@ -57,11 +57,12 @@ export const combineData = (
     )
 }
 
-// Output will look like this:
+// groupPriceByMonth(combineData(...)) returns all 12 months, prices in euro:
 // [
-//   { month: 'June', desktop: 100, mobile: 300 },
-//   { month: 'July', desktop: 50, mobile: 0 },
-//   { month: 'August', desktop: 0, mobile: 25 },
+//   { month: 'Januar', priceA: 0, priceB: 0 },
+//   ...
+//   { month: 'Juni', priceA: 1, priceB: 3 },
+//   ...
 // ]
 
 // Bucket revenue + expenses by day or month depending on the range length.

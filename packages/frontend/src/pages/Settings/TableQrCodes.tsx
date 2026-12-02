@@ -38,7 +38,8 @@ const TableQrCodes = () => {
     const link = appData?.find((item) => item.key === 'menu_link')?.value
     return (
       link?.replace(/\/$/, '') ||
-      `${window.location.origin}${import.meta.env.BASE_URL}menu`
+      // BASE_URL ist '/cafe' ohne Slash am Ende
+      `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, '/')}menu`
     )
   }, [appData])
 

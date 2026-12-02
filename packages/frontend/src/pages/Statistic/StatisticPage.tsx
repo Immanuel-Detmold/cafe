@@ -1,14 +1,10 @@
-import {
-  getStoredRevenueStream,
-  setStoredRevenueStream,
-} from '@/data/revenueStreamStore'
 import { useCafeCards } from '@/data/useCafeCard'
 import { useExpensesQuery } from '@/data/useExpense'
 import {
   useLastOrderDateQuery,
   useOrdersAndItemsQueryV2,
 } from '@/data/useOrders'
-import { useRevenueStreamsQuery } from '@/data/useRevenueStreams.tsx'
+import { useSelectedRevenueStream } from '@/data/useRevenueStreams.tsx'
 import { useSumUpPayoutsQuery } from '@/data/useSumUpPayouts'
 import { useUser } from '@/data/useUser'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
@@ -21,29 +17,27 @@ import {
 } from '@/generalHelperFunctions/dateHelperFunctions'
 import { Label } from '@radix-ui/react-label'
 import { PDFDownloadLink } from '@react-pdf/renderer'
-import { CreditCard, FileTextIcon, Layers3, Loader2Icon } from 'lucide-react'
+import { CreditCard, FileTextIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-
-import Open from '../Open/Open'
-import DateRangeControls, {
+import DateRangeFilter, {
   DateRange,
   Granularity,
   buildRange,
-} from './DateRangeControls'
+} from '@/components/DateRangeFilter'
+import {
+  RevenueStreamIcon,
+  RevenueStreamSelect,
+} from '@/components/RevenueStreamSelect'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+
+import Open from '../Open/Open'
 import OrdersPDF from './GeneratePDF/OrdersPDF'
 import OrderTable from './OrderTable'
 import StatisticCharts from './StatisticCharts'
 import {
+  formatCafeCardGroups,
   getSumCafeCards,
   getSumCafeCardsGrouped,
   getSumCafeCardsOrders,
@@ -60,10 +54,8 @@ const StatisticPage = () => {
   const { user } = useUser()
   const isAdmin = userRole === 'admin'
 
-  const { data: revenueStreams } = useRevenueStreamsQuery()
-  const [selectedRevenueStream, setSelectedRevenueStream] = useState<
-    number | string | undefined
-  >(() => getStoredRevenueStream() ?? 'all')
+  const { selectedRevenueStream, setSelectedRevenueStream, revenueStreamId } =
+    useSelectedRevenueStream('statistic')
 
   // Time range (defaults to today, updated to last revenue day once data loads)
   const [granularity, setGranularity] = useState<Granularity>('day')
@@ -74,18 +66,6 @@ const StatisticPage = () => {
 
   // Fetch most recent order date to pre-select it as the default day
   const { data: lastOrderDate } = useLastOrderDateQuery()
-
-  const revenueStreamId =
-    selectedRevenueStream === 'all'
-      ? undefined
-      : (selectedRevenueStream as number)
-
-  const getRevenueStreamIcon = () => {
-    if (selectedRevenueStream === 'all') {
-      return <Layers3 className="h-4 w-4" />
-    }
-    return revenueStreams?.find((s) => s.id === selectedRevenueStream)?.icon
-  }
 
   // Year boundaries derived from the selected range (top KPIs follow context)
   const rangeYear = range.from.getFullYear()
@@ -162,11 +142,10 @@ const StatisticPage = () => {
     () => (cafeCardsYear ? getSumCafeCards(cafeCardsYear) : 0),
     [cafeCardsYear],
   )
-  const { tenCardCount: tenCardCountYear, fiveCardCount: fiveCardCountYear } =
-    useMemo(() => {
-      if (!cafeCardsYear) return { tenCardCount: '...', fiveCardCount: '...' }
-      return getSumCafeCardsGrouped(cafeCardsYear)
-    }, [cafeCardsYear])
+  const cafeCardGroupsYearLabel = useMemo(() => {
+    if (!cafeCardsYear) return ''
+    return formatCafeCardGroups(getSumCafeCardsGrouped(cafeCardsYear))
+  }, [cafeCardsYear])
   const sumYearCafeCardsPayments = useMemo(
     () => (ordersYear ? getSumCafeCardsOrders(ordersYear) : 0),
     [ordersYear],
@@ -281,39 +260,10 @@ const StatisticPage = () => {
           <>
             {/* Revenuestream Group*/}
             <div className=" mr-auto mt-4 flex items-center space-x-4">
-              <div className="flex flex-col space-y-1.5">
-                <Label htmlFor="revenue-stream-select" className="font-black">
-                  Umsatzgruppe
-                </Label>
-                <Select
-                  value={selectedRevenueStream?.toString() || 'all'}
-                  onValueChange={(value) => {
-                    const next = value === 'all' ? 'all' : parseInt(value)
-                    setSelectedRevenueStream(next)
-                    setStoredRevenueStream(next)
-                  }}
-                >
-                  <SelectTrigger
-                    id="revenue-stream-select"
-                    className="mr-auto w-[200px]"
-                  >
-                    <SelectValue placeholder="Select Revenue Stream" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">
-                      <div className="flex items-center gap-2">
-                        <Layers3 className="h-4 w-4" />
-                        Alle Gruppen
-                      </div>
-                    </SelectItem>
-                    {revenueStreams?.map((stream) => (
-                      <SelectItem key={stream.id} value={stream.id.toString()}>
-                        {stream.icon} {stream.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <RevenueStreamSelect
+                value={selectedRevenueStream}
+                onChange={setSelectedRevenueStream}
+              />
             </div>
 
             {/* Top KPIs: selected year */}
@@ -325,7 +275,7 @@ const StatisticPage = () => {
                   {ordersYear ? centsToEuro(yearRevenueCents) + '€' : '...'}
                 </Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -379,10 +329,9 @@ const StatisticPage = () => {
                 <div className="flex items-center gap-2">
                   <CreditCard className="h-4 w-4" />
                   <Label className="text-muted-foreground">
-                    {cafeCardsYear ? (
+                    {cafeCardGroupsYearLabel ? (
                       <Label className="text-muted-foreground">
-                        Summe (10€ x {tenCardCountYear} | 5€ x{' '}
-                        {fiveCardCountYear})
+                        Summe ({cafeCardGroupsYearLabel})
                       </Label>
                     ) : (
                       'Summe'
@@ -395,7 +344,7 @@ const StatisticPage = () => {
             {/* Time range selection */}
             {isAdmin ? (
               <div className="mt-4 flex w-full flex-col gap-2">
-                <DateRangeControls
+                <DateRangeFilter
                   granularity={granularity}
                   range={range}
                   onChange={handleRangeChange}
@@ -433,7 +382,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Bestellungen</Label>
                 <Label className="text-2xl font-bold">{sumCountOrders}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Anzahl</Label>
                 </div>
               </div>
@@ -443,7 +392,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Gesamt</Label>
                 <Label className="text-2xl font-bold">{sumTotalTurnover}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -453,7 +402,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Bar</Label>
                 <Label className="text-2xl font-bold">{sumTotalCash}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -463,7 +412,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Café Karte</Label>
                 <Label className="text-2xl font-bold">{sumTotalCafeCard}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -473,7 +422,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Paypal</Label>
                 <Label className="text-2xl font-bold">{sumTotalPayPal}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -483,7 +432,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Terminal</Label>
                 <Label className="text-2xl font-bold">{sumTotalTerminal}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -493,7 +442,7 @@ const StatisticPage = () => {
                 <Label className="text-base">Online</Label>
                 <Label className="text-2xl font-bold">{sumTotalOnline}</Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>
@@ -505,7 +454,7 @@ const StatisticPage = () => {
                   {sumTotalFreeDrinks}
                 </Label>
                 <div className="flex items-center gap-2">
-                  {getRevenueStreamIcon()}
+                  <RevenueStreamIcon value={selectedRevenueStream} />
                   <Label className="text-muted-foreground">Umsatz</Label>
                 </div>
               </div>

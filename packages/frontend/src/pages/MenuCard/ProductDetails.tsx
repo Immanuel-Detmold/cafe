@@ -33,6 +33,9 @@ const ProductDetails = ({ product }: { product: Product }) => {
                           <img
                             src={imgUrl}
                             alt={'Product'}
+                            // First slide is visible, later ones load on demand
+                            loading={index === 0 ? 'eager' : 'lazy'}
+                            decoding="async"
                             className="mx-auto aspect-square rounded-md object-cover"
                           />
                         </AspectRatio>

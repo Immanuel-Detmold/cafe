@@ -4,7 +4,13 @@ import { OrderStatus } from '@/data/useOrders.ts'
 import { supabase } from '@/services/supabase'
 import { Database } from '@/services/supabase.types'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
+import {
+  RevenueStreamPage,
+  getStoredRevenueStream,
+  setStoredRevenueStream,
+} from './revenueStreamStore'
 import { saveUserAction } from './useUserActions'
 
 export type RevenueStream =
@@ -37,6 +43,30 @@ export const useRevenueStreamsQuery = (activeOnly?: boolean) => {
       return data || []
     },
   })
+}
+
+// Revenue stream filter for statistics pages: a stream id or 'all'.
+export type RevenueStreamSelection = number | 'all'
+
+// Selected revenue stream filter of one page ('statistic' | 'expense'),
+// persisted per page via revenueStreamStore (not shared between pages).
+export const useSelectedRevenueStream = (
+  page: Exclude<RevenueStreamPage, 'register'>,
+) => {
+  const [selectedRevenueStream, setSelected] = useState<RevenueStreamSelection>(
+    () => getStoredRevenueStream(page) ?? 'all',
+  )
+
+  const setSelectedRevenueStream = (next: RevenueStreamSelection) => {
+    setSelected(next)
+    setStoredRevenueStream(page, next)
+  }
+
+  // undefined = no filter (all streams), for useOrdersAndItemsQueryV2
+  const revenueStreamId =
+    selectedRevenueStream === 'all' ? undefined : selectedRevenueStream
+
+  return { selectedRevenueStream, setSelectedRevenueStream, revenueStreamId }
 }
 
 // 🔒 TypeSafe helper function

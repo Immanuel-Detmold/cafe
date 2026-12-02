@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
-import { ProductOrder } from './NewOrder'
+import { type ProductOrder } from './orderCartLogic'
 import {
   getInventoryCount,
   getOpenOrdersCount,

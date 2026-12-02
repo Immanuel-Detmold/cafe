@@ -35,19 +35,40 @@ import { CartItem, calcCartItemPrice, useMenuCart } from './MenuCartContext'
 
 const MenuProductCard = ({
   product,
+  presetOption,
   openOrders,
+  eagerImage = false,
 }: {
   product: Product
+  // Set when the product shows each option as its own menu entry
+  // (menu_split_options): the option is fixed and its picker hidden.
+  presetOption?: Variation
   openOrders?: OrdersAndItemsV2
+  // First cards on the page: load the thumbnail right away instead of lazily
+  eagerImage?: boolean
 }) => {
   const { addItem } = useMenuCart()
   const [open, setOpen] = useState(false)
   const [quantity, setQuantity] = useState(1)
-  const [selectedOption, setSelectedOption] = useState<Variation | null>(null)
+  const [selectedOption, setSelectedOption] = useState<Variation | null>(
+    presetOption ?? null,
+  )
   const [selectExtras, setSelectExtras] = useState<ProductExtra[]>([])
   const [currentPrice, setCurrentPrice] = useState(0)
 
   const typedProduct = product as ProductWithVariations
+
+  // Entry shown on the menu: the product itself, or one of its options
+  const productImages = product.images ?? []
+  const optionImage =
+    presetOption?.image && productImages.includes(presetOption.image)
+      ? presetOption.image
+      : null
+  const displayImages = optionImage ? [optionImage] : productImages
+  const displayName = presetOption ? presetOption.name : product.name
+  const displayPrice = presetOption
+    ? parseFloat(presetOption.price)
+    : product.price
 
   const openOrdersCount = openOrders
     ? getOpenOrdersCount(product.id, openOrders)
@@ -92,7 +113,7 @@ const MenuProductCard = ({
 
   const handleReset = () => {
     setQuantity(1)
-    setSelectedOption(null)
+    setSelectedOption(presetOption ?? null)
     setSelectExtras([])
   }
 
@@ -121,17 +142,26 @@ const MenuProductCard = ({
           <div className="flex min-h-20 min-w-20">
             <img
               className="mx-auto aspect-square h-full max-h-20 rounded-l-md object-cover"
-              src={product.images?.[0] ?? imgPlaceHolder}
-              alt={product.name}
+              src={displayImages[0] ?? imgPlaceHolder}
+              alt={displayName}
+              width={80}
+              height={80}
+              loading={eagerImage ? 'eager' : 'lazy'}
+              decoding="async"
             />
           </div>
           <div className="ml-2 mt-1 w-full">
+            {presetOption && (
+              <p className="merriweather-regular text-left text-xs text-gray-500">
+                {product.name}
+              </p>
+            )}
             <div className="relative flex w-full justify-between">
               <h3 className="cinzel-decorative-regular text-left text-lg">
-                {product.name}
+                {displayName}
               </h3>
               <p className="cinzel-decorative-regular mr-2 min-w-fit text-left text-sm text-gray-500">
-                {centsToEuro(product.price)} €
+                {centsToEuro(displayPrice)} €
               </p>
             </div>
             <div className="flex items-center justify-between">
@@ -156,15 +186,15 @@ const MenuProductCard = ({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <div className="flex flex-col items-center">
           {/* Image Carousel */}
-          {product.images && product.images.length > 0 ? (
+          {displayImages.length > 0 ? (
             <Carousel className="max-w-x w-full">
               <CarouselContent>
-                {product.images.map((imgUrl, index) => (
+                {displayImages.map((imgUrl, index) => (
                   <CarouselItem key={index}>
                     <div className="p-1">
                       <Card className="mt-4 border-none p-1 shadow-none">
                         <CardContent
-                          className={`relative flex aspect-square items-center justify-center ${product.images && product.images.length > 1 ? 'p-3' : 'p-0'}`}
+                          className={`relative flex aspect-square items-center justify-center ${displayImages.length > 1 ? 'p-3' : 'p-0'}`}
                         >
                           <AspectRatio
                             ratio={1 / 1}
@@ -173,6 +203,10 @@ const MenuProductCard = ({
                             <img
                               src={imgUrl}
                               alt="Product"
+                              // Dialog only mounts when opened: first slide
+                              // is visible, later slides load on demand
+                              loading={index === 0 ? 'eager' : 'lazy'}
+                              decoding="async"
                               className="mx-auto aspect-square rounded-md object-cover"
                             />
                           </AspectRatio>
@@ -182,10 +216,10 @@ const MenuProductCard = ({
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              {product.images.length > 1 && (
+              {displayImages.length > 1 && (
                 <CarouselPrevious className="ml-8 h-7 w-7" />
               )}
-              {product.images.length > 1 && (
+              {displayImages.length > 1 && (
                 <CarouselNext className="mr-8 h-7 w-7" />
               )}
             </Carousel>
@@ -197,15 +231,22 @@ const MenuProductCard = ({
               >
                 <img
                   src={imgPlaceHolder}
-                  alt={product.name}
+                  alt={displayName}
                   className="mx-auto aspect-square rounded-md object-cover"
                 />
               </AspectRatio>
             </div>
           )}
 
-          <h1 className="cinzel-decorative-regular mt-2 w-full text-2xl">
-            {product.name}
+          {presetOption && (
+            <p className="merriweather-regular mt-2 w-full text-left text-sm text-gray-500">
+              {product.name}
+            </p>
+          )}
+          <h1
+            className={`cinzel-decorative-regular w-full text-2xl ${presetOption ? '' : 'mt-2'}`}
+          >
+            {displayName}
           </h1>
           <p className="merriweather-regular mb-1 mt-2 w-full text-left text-sm text-gray-500">
             {product.description}
@@ -240,7 +281,7 @@ const MenuProductCard = ({
           </div>
 
           {/* Variation / Options */}
-          {typedProduct.options?.length > 0 && (
+          {!presetOption && typedProduct.options?.length > 0 && (
             <div className="mt-4 w-full">
               <Label className="font-bold">Variation</Label>
               <Select
