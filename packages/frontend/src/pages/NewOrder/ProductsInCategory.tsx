@@ -145,6 +145,14 @@ const ProductsInCategory = (props: propsProductInCategory) => {
           .reduce((sum, item) => sum + item.quantity, 0)
         const isSoldOut = isProductSoldOut(product, props.openOrders)
         const price = `${centsToEuro(product.price)} €`
+        const imageSrc =
+          product.images && product.images.length > 0
+            ? product.images[0]
+            : imgPlaceHolder
+        const onImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+          if (e.currentTarget.src !== imgPlaceHolder)
+            e.currentTarget.src = imgPlaceHolder
+        }
         return (
           <Popover key={product.id}>
             <PopoverTrigger asChild>
@@ -155,7 +163,7 @@ const ProductsInCategory = (props: propsProductInCategory) => {
                   'bg-card text-card-foreground relative flex h-full w-full min-w-0 items-center border text-left shadow-sm transition',
                   'hover:border-foreground/20 focus-visible:ring-ring hover:shadow-md focus-visible:outline-none focus-visible:ring-2 active:scale-[0.98]',
                   compact
-                    ? 'min-h-11 flex-col items-stretch justify-center gap-0.5 rounded-lg px-3 py-1.5 sm:flex-row sm:items-center sm:justify-start sm:gap-2'
+                    ? 'min-h-11 gap-2 rounded-lg py-1.5 pl-1.5 pr-3'
                     : 'min-h-[3.75rem] gap-2 rounded-xl p-2 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:p-0',
                   inCartCount > 0 &&
                     'border-amber-500 ring-1 ring-amber-500 hover:border-amber-500 dark:border-amber-500',
@@ -171,28 +179,41 @@ const ProductsInCategory = (props: propsProductInCategory) => {
               >
                 {compact ? (
                   <>
-                    <span className="flex min-w-0 flex-1 flex-col">
+                    <img
+                      src={imageSrc}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      onError={onImageError}
+                      className={cn(
+                        'bg-muted h-9 w-9 shrink-0 rounded-md object-cover',
+                        isSoldOut && 'opacity-50 grayscale',
+                      )}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span
+                          className={cn(
+                            'hyphens-auto break-words text-sm font-medium leading-tight',
+                            isSoldOut && 'text-muted-foreground',
+                          )}
+                        >
+                          {product.name}
+                        </span>
+                        {isSoldOut && (
+                          <span className="text-muted-foreground mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide">
+                            Ausverkauft
+                          </span>
+                        )}
+                      </span>
                       <span
                         className={cn(
-                          'hyphens-auto break-words text-sm font-medium leading-tight',
-                          isSoldOut && 'text-muted-foreground',
+                          'shrink-0 text-sm font-bold tabular-nums',
+                          isSoldOut && 'text-muted-foreground font-semibold',
                         )}
                       >
-                        {product.name}
+                        {price}
                       </span>
-                      {isSoldOut && (
-                        <span className="text-muted-foreground mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide">
-                          Ausverkauft
-                        </span>
-                      )}
-                    </span>
-                    <span
-                      className={cn(
-                        'shrink-0 text-sm font-bold tabular-nums',
-                        isSoldOut && 'text-muted-foreground font-semibold',
-                      )}
-                    >
-                      {price}
                     </span>
                     {inCartCount > 0 && (
                       <span className="ring-background absolute -right-1.5 -top-1.5 z-[1] flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-600 px-1 text-[11px] font-bold tabular-nums text-white shadow ring-2">
@@ -203,18 +224,11 @@ const ProductsInCategory = (props: propsProductInCategory) => {
                 ) : (
                   <>
                     <img
-                      src={
-                        product.images && product.images.length > 0
-                          ? product.images[0]
-                          : imgPlaceHolder
-                      }
+                      src={imageSrc}
                       alt=""
                       loading="lazy"
                       draggable={false}
-                      onError={(e) => {
-                        if (e.currentTarget.src !== imgPlaceHolder)
-                          e.currentTarget.src = imgPlaceHolder
-                      }}
+                      onError={onImageError}
                       className={cn(
                         'bg-muted h-10 w-10 shrink-0 rounded-lg object-cover',
                         'sm:aspect-[3/2] sm:h-auto sm:w-full sm:rounded-none',
