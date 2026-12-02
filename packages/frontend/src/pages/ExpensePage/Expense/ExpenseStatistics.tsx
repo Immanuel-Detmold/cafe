@@ -4,6 +4,7 @@ import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import { convertToSupabaseDate } from '@/generalHelperFunctions/dateHelperFunctions'
 import { getSumPriceCents } from '@/pages/Statistic/helperFunctions'
 import { ChevronsUpDown, Loader2Icon } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { DateRange, Granularity } from '@/components/DateRangeFilter'
 import RevenueExpenseChart from '@/components/RevenueExpenseChart'
@@ -15,6 +16,11 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { Label } from '@/components/ui/label'
+
+import {
+  filterExpensesByStream,
+  getExpenseSumsByStream,
+} from '../expenseStreamFilter'
 
 type expenseProps = {
   range: DateRange
@@ -67,8 +73,17 @@ const ExpenseStatistics = ({
   // free_drink/youth/cafe_card payments, see getSumPriceCents)
   const turnover = orders ? getSumPriceCents(orders) : undefined
 
-  // Sum expenses (not linked to revenue streams, always all expenses)
-  const sumExpenses = expenses ? getSumPriceCents(expenses) : undefined
+  // Expenses: with a group selected only that group's expenses count;
+  // "Alle Gruppen" expenses (NULL) are shown as a hint, not subtracted.
+  const streamExpenses = useMemo(
+    () =>
+      expenses ? filterExpensesByStream(expenses, revenueStreamId) : undefined,
+    [expenses, revenueStreamId],
+  )
+  const expenseSums = expenses
+    ? getExpenseSumsByStream(expenses, revenueStreamId)
+    : undefined
+  const sumExpenses = expenseSums?.countedCents
 
   // Profit
   const profit =
@@ -109,9 +124,18 @@ const ExpenseStatistics = ({
           <Label className="text-2xl font-bold">
             {sumExpenses !== undefined ? centsToEuro(sumExpenses) + '€' : '...'}
           </Label>
-          <Label className="text-muted-foreground">
-            Ausgaben{revenueStreamId !== undefined && ' (alle Gruppen)'}
-          </Label>
+          <div className="flex items-center gap-2">
+            {revenueStreamId !== undefined && (
+              <RevenueStreamIcon value={revenueStreamId} />
+            )}
+            <Label className="text-muted-foreground">Ausgaben</Label>
+          </div>
+          {expenseSums && expenseSums.unassignedCents > 0 && (
+            <Label className="text-muted-foreground text-xs">
+              + {centsToEuro(expenseSums.unassignedCents)}€ Ausgaben ohne
+              Gruppe, nicht abgezogen
+            </Label>
+          )}
         </div>
 
         {/* Profit */}
@@ -133,11 +157,11 @@ const ExpenseStatistics = ({
           </div>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          {expenses && orders && (
+          {streamExpenses && orders && (
             <div className="mb-2 mt-2">
               <RevenueExpenseChart
                 orders={orders}
-                expenses={expenses}
+                expenses={streamExpenses}
                 range={range}
               />
             </div>

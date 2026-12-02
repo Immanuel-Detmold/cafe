@@ -3,6 +3,7 @@ import {
   useExpenseQuery,
   useUpdateExpenseMutation,
 } from '@/data/useExpense'
+import { RevenueStreamSelection } from '@/data/useRevenueStreams.tsx'
 import {
   EuroToCents,
   centsToEuro,
@@ -14,6 +15,7 @@ import { ChevronLeftIcon, SaveIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
+import { RevenueStreamSelect } from '@/components/RevenueStreamSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/components/ui/use-toast'
@@ -25,6 +27,9 @@ const NewExpense = () => {
   const [price, setPrice] = useState<string>('')
   const [comment, setComment] = useState('')
   const [purchaseDate, setPurchaseDate] = useState<Date>()
+  // 'all' = "Alle Gruppen" (revenue_stream_id NULL)
+  const [revenueStream, setRevenueStream] =
+    useState<RevenueStreamSelection>('all')
 
   // Hooks
   const navigate = useNavigate()
@@ -52,6 +57,7 @@ const NewExpense = () => {
       price: EuroToCents(price),
       comment,
       purchase_date: formatDateToISO(purchaseDate),
+      revenue_stream_id: revenueStream === 'all' ? null : revenueStream,
     }
 
     // Edit Expense
@@ -94,6 +100,7 @@ const NewExpense = () => {
         setPrice(centsToEuro(data.price))
         setComment(data.comment?.toString() || '')
         setPurchaseDate(new Date(data.purchase_date))
+        setRevenueStream(data.revenue_stream_id ?? 'all')
       }
     }
   }, [expenseId, expenseData.data])
@@ -135,6 +142,14 @@ const NewExpense = () => {
             purchaseDate={purchaseDate}
             setPurchaseDate={setPurchaseDate}
           />
+          {/* Revenue stream (Umsatzgruppe) */}
+          <div className="mt-4">
+            <RevenueStreamSelect
+              id="expense-revenue-stream"
+              value={revenueStream}
+              onChange={setRevenueStream}
+            />
+          </div>
           {/* <Input
             id="purchase_date"
             type="date"

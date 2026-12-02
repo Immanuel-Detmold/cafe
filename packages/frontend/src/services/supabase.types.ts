@@ -129,6 +129,7 @@ export type Database = {
           id: number
           price: number
           purchase_date: string
+          revenue_stream_id: number | null
         }
         ComputedFields: never
         Insert: {
@@ -137,6 +138,7 @@ export type Database = {
           id?: number
           price: number
           purchase_date?: string
+          revenue_stream_id?: number | null
         }
         Update: {
           comment?: string | null
@@ -144,8 +146,17 @@ export type Database = {
           id?: number
           price?: number
           purchase_date?: string
+          revenue_stream_id?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'Expense_revenue_stream_id_fkey'
+            columns: ['revenue_stream_id']
+            isOneToOne: false
+            referencedRelation: 'RevenueStreams'
+            referencedColumns: ['id']
+          },
+        ]
       }
       Inventory: {
         Row: {

@@ -1,6 +1,7 @@
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
 import { Expense } from '@/data/useExpense'
+import { useRevenueStreamsQuery } from '@/data/useRevenueStreams.tsx'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import { formatDateToLocalDate } from '@/generalHelperFunctions/dateHelperFunctions'
 import { ColumnDef } from '@tanstack/react-table'
@@ -18,6 +19,14 @@ import { Button } from '@/components/ui/button'
 
 const Columns = () => {
   const navigate = useNavigate()
+  const { data: revenueStreams } = useRevenueStreamsQuery()
+
+  // Group badge text: NULL = "Alle"; inactive/unknown groups show their id
+  const streamLabel = (id: number | null) => {
+    if (id === null) return 'Alle'
+    const stream = revenueStreams?.find((s) => s.id === id)
+    return stream ? `${stream.icon ?? ''} ${stream.name}`.trim() : `#${id}`
+  }
 
   const columns: ColumnDef<Expense>[] = [
     {
@@ -65,6 +74,15 @@ const Columns = () => {
         )
       },
       cell: ({ row }) => <p>{centsToEuro(row.original.price)} €</p>,
+    },
+    {
+      accessorKey: 'revenue_stream_id',
+      header: 'Gruppe',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap rounded-full border px-2 py-0.5 text-xs">
+          {streamLabel(row.original.revenue_stream_id)}
+        </span>
+      ),
     },
     {
       accessorKey: 'comment',
