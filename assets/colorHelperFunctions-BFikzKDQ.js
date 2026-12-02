@@ -1,1 +1,0 @@
-const a=t=>{const n=t.replace("#",""),s=parseInt(n.substring(0,2),16),r=parseInt(n.substring(2,4),16),o=parseInt(n.substring(4,6),16);return[s,r,o]},e=(t,n)=>{const[s,r,o]=a(t);return`rgba(${s}, ${r}, ${o}, ${n})`},c=t=>{const[n,s,r]=a(t);return(.299*n+.587*s+.114*r)/255>.6?"#1a1a1a":"#ffffff"},g=t=>/^#([0-9A-Fa-f]{6})$/.test(t);export{c as g,e as h,g as i};
