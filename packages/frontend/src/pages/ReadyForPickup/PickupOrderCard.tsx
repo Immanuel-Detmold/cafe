@@ -120,7 +120,7 @@ export const PickupOrderCard = forwardRef<HTMLDivElement, Props>(
                     className="flex min-w-0 items-start gap-[0.5em]"
                   >
                     <span className="rfp-qty">{item.quantity}×</span>
-                    <span className="line-clamp-2 leading-[1.2] text-[rgba(241,231,208,0.8)]">
+                    <span className="line-clamp-2 leading-[1.2] text-[var(--rfp-cream-dim)]">
                       {itemName(item)}
                     </span>
                   </li>

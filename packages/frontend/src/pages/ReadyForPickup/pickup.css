@@ -102,15 +102,37 @@
 }
 
 /* ---------- Signage cards: pickup cards, "In Zubereitung", call-out ----------
-   Solid dark espresso surface, 1px brass hairline, modest radius, one soft shadow.
-   No texture, no bevel. */
+   Base: solid dark espresso surface (aside keeps it), 2px brass edge (clearly visible on the TV),
+   modest radius, one soft shadow. No texture, no bevel. */
 
 .rfp-card,
 .rfp-root main > aside,
 .rfp-call-body {
-  border: 1px solid rgba(201, 162, 94, 0.26);
-  background: linear-gradient(180deg, #2b2019, #241a14);
-  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.6);
+  border: 2px solid rgba(201, 162, 94, 0.6);
+  background: linear-gradient(180deg, #30241c, #281d16);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.75);
+}
+
+/* Ready cards + call-out: cream "menu card" with dark ink (Ronny 2026-12-02:
+   dark cards were too dull; dark-on-cream reads best on the TV from a distance).
+   Re-pointing the cream vars makes every text inside turn dark. */
+.rfp-card,
+.rfp-call-body {
+  --rfp-cream: #2a1c13;
+  --rfp-cream-dim: rgba(42, 28, 19, 0.82);
+  --rfp-cream-faint: rgba(42, 28, 19, 0.5);
+  border-color: #b08a55;
+  background: linear-gradient(180deg, #f3e9d6, #e8dbc2);
+}
+
+.rfp-card .rfp-hash,
+.rfp-call-body .rfp-hash,
+.rfp-card .rfp-qty {
+  color: #a0763f;
+}
+
+.rfp-card .rfp-divider {
+  background: rgba(42, 28, 19, 0.18);
 }
 
 /* bold condensed cream number; "#" small in muted brass at cap height */
@@ -250,8 +272,17 @@
 /* ---------- In process column: the same framed chalkboard ----------
    (InProcess.tsx keeps its plain classes; this restyles it on /screen only) */
 
+/* deliberately recessed: secondary info, the ready cards carry the page */
 .rfp-root main > aside {
   border-radius: 10px;
+  border: 1px solid rgba(201, 162, 94, 0.18);
+  background: rgba(36, 26, 20, 0.45);
+  box-shadow: none;
+}
+
+/* recede the chrome (heading, legend), not the numbers */
+.rfp-root main > aside > *:not(ul) {
+  opacity: 0.6;
 }
 
 .rfp-root main > aside h2 {
@@ -269,7 +300,7 @@
 .rfp-root main > aside li .rfp-num {
   font-size: 5.4vh;
   font-weight: 700;
-  color: var(--rfp-cream-dim);
+  color: var(--rfp-cream);
 }
 
 .rfp-root main > aside li .rfp-num::before {

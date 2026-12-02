@@ -106,7 +106,7 @@ export const PickupCallOverlay = ({
     <div className="rfp-call-backdrop absolute inset-0" />
     <div className="rfp-call-halo absolute left-1/2 top-1/2 h-[90vh] w-[90vh] -translate-x-1/2 -translate-y-1/2" />
     <div className="rfp-call-body relative flex flex-col items-center">
-      <p className="pl-[0.4em] text-[2.2vh] font-semibold uppercase tracking-[0.4em] text-[#c9a25e]">
+      <p className="pl-[0.4em] text-[2.2vh] font-semibold uppercase tracking-[0.4em] text-[#9a6f38]">
         Aufruf
       </p>
       <p className="rfp-num rfp-chalk-num rfp-call-number mt-[1.5vh] text-[min(44vh,36vw)]">
