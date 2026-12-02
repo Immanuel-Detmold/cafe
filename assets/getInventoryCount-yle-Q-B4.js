@@ -1,0 +1,6 @@
+import{c as u}from"./index-BzQk7s3o.js";/**
+ * @license lucide-react v0.305.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const S=u("ShoppingCart",[["circle",{cx:"8",cy:"21",r:"1",key:"jimo8o"}],["circle",{cx:"19",cy:"21",r:"1",key:"13723u"}],["path",{d:"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12",key:"9zh506"}]]),o="currentTableNumber",i=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Berlin"}),l=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Europe/Berlin"})===i(),y=()=>{try{const t=localStorage.getItem(o);return t?JSON.parse(t):null}catch{return null}},f=()=>{const t=y();return!t||!l(t.setAt)?null:t.value},d=t=>{const a={value:t,setAt:new Date().toISOString()};localStorage.setItem(o,JSON.stringify(a))},g=()=>{localStorage.removeItem(o)},h=(t,a)=>{const n=[],r=t.consumption;return r!=null&&r.forEach(e=>{if(typeof e=="object"&&e!==null&&"name"in e){const c=a.find(s=>s.name===(e==null?void 0:e.name));c&&n.push({name:c.name,quantity:c.quantity.toString(),unit:c.unit})}}),n},p=(t,a)=>{let n=0;return a.forEach(r=>{(r.status==="waiting"||r.status==="processing"||r.status==="ready")&&r.OrderItems.forEach(e=>{e.product_id===t&&(n+=e.quantity)})}),n};export{S,h as a,f as b,g as c,p as g,d as s};
