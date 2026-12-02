@@ -1,0 +1,1 @@
+const n=e=>(e/100).toFixed(2).toString().replace(".",","),r=e=>{const t=e.toString().replace(",","").replace(".","");return parseInt(t)},s=e=>{if(e.trim()==="")return null;const t=r(e.trim());return Number.isFinite(t)&&t>=0?t:null};export{r as E,n as c,s as p};

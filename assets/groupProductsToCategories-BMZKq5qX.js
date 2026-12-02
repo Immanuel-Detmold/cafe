@@ -1,0 +1,1 @@
+function n(s,r){const e=s.reduce((o,t)=>(o[t.category]=[],o),{});return e.Sonstige=[],r.forEach(o=>{const t=o.category;e[t]?e[t].push(o):e!==void 0&&e.Sonstige&&e.Sonstige.push(o)}),Object.keys(e).forEach(o=>{var t;((t=e[o])==null?void 0:t.length)===0&&delete e[o]}),e}export{n as g};
