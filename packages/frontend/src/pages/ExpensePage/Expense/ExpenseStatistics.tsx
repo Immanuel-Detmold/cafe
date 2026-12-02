@@ -2,6 +2,10 @@ import { useExpensesQuery } from '@/data/useExpense'
 import { useOrdersAndItemsQueryV2 } from '@/data/useOrders'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import { convertToSupabaseDate } from '@/generalHelperFunctions/dateHelperFunctions'
+import {
+  filterExpensesByStream,
+  getExpenseSumsByStream,
+} from '@/generalHelperFunctions/expenseStreamFilter'
 import { getSumPriceCents } from '@/pages/Statistic/helperFunctions'
 import { ChevronsUpDown, Loader2Icon } from 'lucide-react'
 import { useMemo } from 'react'
@@ -16,11 +20,6 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { Label } from '@/components/ui/label'
-
-import {
-  filterExpensesByStream,
-  getExpenseSumsByStream,
-} from '../expenseStreamFilter'
 
 type expenseProps = {
   range: DateRange

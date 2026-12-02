@@ -15,6 +15,10 @@ import {
   getStartOfDayFromDate,
   getStartOfYear,
 } from '@/generalHelperFunctions/dateHelperFunctions'
+import {
+  filterExpensesByStream,
+  getExpenseSumsByStream,
+} from '@/generalHelperFunctions/expenseStreamFilter'
 import { Label } from '@radix-ui/react-label'
 import { PDFDownloadLink } from '@react-pdf/renderer'
 import { CreditCard, FileTextIcon, Loader2Icon } from 'lucide-react'
@@ -127,10 +131,16 @@ const StatisticPage = () => {
     () => (ordersYear ? getSumPriceCents(ordersYear) : 0),
     [ordersYear],
   )
-  const yearExpenseCents = useMemo(
-    () => (expensesYear ? getSumPriceCents(expensesYear) : 0),
-    [expensesYear],
+  // Expenses: with a group selected only that group's expenses count;
+  // "Alle Gruppen" expenses (NULL) are shown as a hint, not subtracted.
+  const yearExpenseSums = useMemo(
+    () =>
+      expensesYear
+        ? getExpenseSumsByStream(expensesYear, revenueStreamId)
+        : undefined,
+    [expensesYear, revenueStreamId],
   )
+  const yearExpenseCents = yearExpenseSums?.countedCents ?? 0
   const yearProfitCents = yearRevenueCents - yearExpenseCents
 
   // ---- Cafe cards ----
@@ -156,9 +166,20 @@ const StatisticPage = () => {
     () => (ordersRange ? getSumPriceCents(ordersRange) : 0),
     [ordersRange],
   )
-  const rangeExpenseCents = useMemo(
-    () => (expensesRange ? getSumPriceCents(expensesRange) : 0),
-    [expensesRange],
+  const rangeExpenseSums = useMemo(
+    () =>
+      expensesRange
+        ? getExpenseSumsByStream(expensesRange, revenueStreamId)
+        : undefined,
+    [expensesRange, revenueStreamId],
+  )
+  const rangeExpenseCents = rangeExpenseSums?.countedCents ?? 0
+  const rangeStreamExpenses = useMemo(
+    () =>
+      expensesRange
+        ? filterExpensesByStream(expensesRange, revenueStreamId)
+        : undefined,
+    [expensesRange, revenueStreamId],
   )
   const rangeProfitCents = rangeRevenueCents - rangeExpenseCents
 
@@ -287,6 +308,12 @@ const StatisticPage = () => {
                   {expensesYear ? centsToEuro(yearExpenseCents) + '€' : '...'}
                 </Label>
                 <Label className="text-muted-foreground">Ausgaben</Label>
+                {yearExpenseSums && yearExpenseSums.unassignedCents > 0 && (
+                  <Label className="text-muted-foreground text-xs">
+                    + {centsToEuro(yearExpenseSums.unassignedCents)}€ Ausgaben
+                    ohne Gruppe, nicht abgezogen
+                  </Label>
+                )}
               </div>
 
               {/* Profit year */}
@@ -466,6 +493,12 @@ const StatisticPage = () => {
                   {expensesRange ? sumRangeExpenses : '...'}
                 </Label>
                 <Label className="text-muted-foreground">Zeitraum</Label>
+                {rangeExpenseSums && rangeExpenseSums.unassignedCents > 0 && (
+                  <Label className="text-muted-foreground text-xs">
+                    + {centsToEuro(rangeExpenseSums.unassignedCents)}€ Ausgaben
+                    ohne Gruppe, nicht abgezogen
+                  </Label>
+                )}
               </div>
 
               {/* Profit range */}
@@ -517,10 +550,10 @@ const StatisticPage = () => {
         )}
 
         {/* Charts (collapsed by default) */}
-        {ordersRange && expensesRange && (
+        {ordersRange && rangeStreamExpenses && (
           <StatisticCharts
             orders={ordersRange}
-            expenses={expensesRange}
+            expenses={rangeStreamExpenses}
             range={range}
           />
         )}

@@ -1,7 +1,7 @@
 import {
   filterExpensesByStream,
   getExpenseSumsByStream,
-} from '@/pages/ExpensePage/expenseStreamFilter'
+} from '@/generalHelperFunctions/expenseStreamFilter'
 import { describe, expect, it } from 'vitest'
 
 const expenses = [

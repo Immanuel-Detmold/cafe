@@ -1,6 +1,7 @@
 import { useExpensesQuery } from '@/data/useExpense'
 import { useSelectedRevenueStream } from '@/data/useRevenueStreams.tsx'
 import { convertToSupabaseDate } from '@/generalHelperFunctions/dateHelperFunctions'
+import { filterExpensesByStream } from '@/generalHelperFunctions/expenseStreamFilter'
 import { ChevronLeftIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -11,7 +12,6 @@ import DateRangeFilter, {
 import { RevenueStreamSelect } from '@/components/RevenueStreamSelect'
 import { Button } from '@/components/ui/button'
 
-import { filterExpensesByStream } from '../expenseStreamFilter'
 import ExpenseStatistics from './ExpenseStatistics'
 import Columns from './columns'
 import { DataTable } from './data-table'
