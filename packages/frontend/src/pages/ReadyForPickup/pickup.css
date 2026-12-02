@@ -1,0 +1,408 @@
+/* /screen pickup display: calm signage. Dark wood planks (public/img/wall-planks.webp), flat espresso cards with brass hairlines. Always dark (TV display).
+   The staff view uses plain theme classes; only .rfp-num and .rfp-btn are shared, so every
+   /screen-only look is scoped to .rfp-root.
+   */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@600&family=Josefin+Sans:wght@300;400;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+.rfp-root {
+  --rfp-bg: #1c1a18;
+  --rfp-bg-2: #25221f;
+  --rfp-board: #232625;
+  --rfp-board-2: #1f2221;
+  --rfp-line: rgba(241, 231, 208, 0.16);
+  --rfp-wood: #b98850;
+  --rfp-caramel: #b07a4a;
+  --rfp-tan: #d2b483;
+  --rfp-chalk-amber: #e3c48c;
+  --rfp-amber: #f0b35a;
+  --rfp-amber-2: #e8a54b;
+  --rfp-cream: #f1e7d0;
+  --rfp-cream-dim: rgba(241, 231, 208, 0.74);
+  --rfp-cream-faint: rgba(241, 231, 208, 0.42);
+  position: relative;
+  isolation: isolate;
+  color: var(--rfp-cream);
+  background-color: var(--rfp-bg);
+  font-family:
+    'Josefin Sans',
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+.rfp-num {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+/* /screen numbers: bold condensed, readable from across the room */
+.rfp-root .rfp-num {
+  font-family: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui,
+    sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.005em;
+}
+
+.rfp-brand {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ---------- Room: dark wood wall, very calm (/screen only) ---------- */
+
+.rfp-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 60% 30% at 50% 0%,
+      rgba(255, 190, 110, 0.04),
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 75% 70% at 50% 40%,
+      transparent 40%,
+      rgba(6, 4, 3, 0.7) 100%
+    ),
+    linear-gradient(180deg, rgba(16, 12, 10, 0.62), rgba(10, 8, 6, 0.8) 75%),
+    url('/img/wall-planks.webp') 0 0 / 720px 1024px repeat,
+    var(--rfp-bg);
+}
+
+/* burn-in protection: the whole board wanders a few px over minutes */
+.rfp-drift {
+  animation: rfp-drift 240s ease-in-out infinite alternate;
+}
+
+@keyframes rfp-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(5px, -3px, 0);
+  }
+  50% {
+    transform: translate3d(-4px, 4px, 0);
+  }
+  75% {
+    transform: translate3d(3px, 5px, 0);
+  }
+  100% {
+    transform: translate3d(-5px, -2px, 0);
+  }
+}
+
+/* ---------- Signage cards: pickup cards, "In Zubereitung", call-out ----------
+   Solid dark espresso surface, 1px brass hairline, modest radius, one soft shadow.
+   No texture, no bevel. */
+
+.rfp-card,
+.rfp-root main > aside,
+.rfp-call-body {
+  border: 1px solid rgba(201, 162, 94, 0.26);
+  background: linear-gradient(180deg, #2b2019, #241a14);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* bold condensed cream number; "#" small in muted brass at cap height */
+.rfp-root .rfp-chalk-num {
+  font-weight: 700;
+  color: var(--rfp-cream);
+}
+
+.rfp-hash,
+.rfp-root main > aside li .rfp-num::before {
+  margin-right: 0.06em;
+  font-size: 0.4em;
+  font-weight: 500;
+  vertical-align: 0.95em;
+  color: #a98a56;
+}
+
+/* ---------- Cards ---------- */
+
+.rfp-card {
+  position: relative;
+  isolation: isolate;
+  animation: rfp-enter 0.6s ease-out both;
+}
+
+/* freshly ready: brass hairline glow, two slow pulses, then settles */
+.rfp-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  box-shadow: inset 0 0 0 1px rgba(214, 176, 112, 0.75);
+  pointer-events: none;
+}
+
+.rfp-card.rfp-fresh::after {
+  animation: rfp-glow 2.4s ease-in-out 3 both;
+}
+
+@keyframes rfp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rfp-glow {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes rfp-chip {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* item quantity: plain brass "2×" */
+.rfp-qty {
+  flex-shrink: 0;
+  min-width: 1.9em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #b89a64;
+}
+
+/* hairline divider */
+.rfp-divider {
+  height: 1px;
+  background: rgba(241, 231, 208, 0.12);
+}
+
+/* ---------- Popover buttons (/screen) ---------- */
+
+.rfp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rfp-btn:active {
+  transform: scale(0.97);
+}
+
+.rfp-btn:focus-visible {
+  outline: 2px solid var(--rfp-amber);
+  outline-offset: 2px;
+}
+
+.rfp-btn-primary {
+  color: #24170b;
+  background: linear-gradient(180deg, #f6c477, #e8a54b);
+  box-shadow:
+    0 8px 22px -10px rgba(240, 179, 90, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.rfp-btn-primary:hover {
+  background: linear-gradient(180deg, #f8cd8a, #eeae58);
+}
+
+.rfp-btn-ghost {
+  color: var(--rfp-cream);
+  background: rgba(245, 235, 224, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(245, 235, 224, 0.14);
+}
+
+.rfp-btn-ghost:hover {
+  background: rgba(245, 235, 224, 0.11);
+}
+
+/* ---------- In process column: the same framed chalkboard ----------
+   (InProcess.tsx keeps its plain classes; this restyles it on /screen only) */
+
+.rfp-root main > aside {
+  border-radius: 10px;
+}
+
+.rfp-root main > aside h2 {
+  letter-spacing: 0.16em;
+  color: var(--rfp-cream);
+}
+
+/* chalk numbers, no boxes */
+.rfp-root main > aside li {
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+.rfp-root main > aside li .rfp-num {
+  font-size: 5.4vh;
+  font-weight: 700;
+  color: var(--rfp-cream-dim);
+}
+
+.rfp-root main > aside li .rfp-num::before {
+  content: '#';
+}
+
+.rfp-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 9999px;
+  background: var(--rfp-amber);
+  animation: rfp-chip 3s ease-in-out infinite;
+}
+
+.rfp-dot-idle {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.5px rgba(241, 231, 208, 0.5);
+}
+
+/* status dots: amber = wird zubereitet, hollow ring = wartet */
+.rfp-root main > aside li .rfp-dot,
+.rfp-root main > aside li .rfp-dot-idle {
+  width: 1.5vh;
+  height: 1.5vh;
+}
+
+.rfp-root main > aside li .rfp-dot {
+  background: #c9a25e;
+  box-shadow: none;
+}
+
+.rfp-root main > aside li .rfp-dot-idle {
+  box-shadow: inset 0 0 0 1.5px rgba(241, 231, 208, 0.4);
+}
+
+/* ---------- Call-out overlay (/screen, ~5 s per call) ---------- */
+
+.rfp-call-backdrop {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(28, 26, 24, 0.9),
+    rgba(12, 11, 10, 0.97)
+  );
+  animation: rfp-call-fade 5.2s ease both;
+}
+
+.rfp-call-halo {
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 190, 110, 0.05),
+    rgba(255, 190, 110, 0.015) 40%,
+    transparent 68%
+  );
+  animation: rfp-call-halo 5.2s ease both;
+}
+
+/* the called number on its own framed chalkboard */
+.rfp-call-body {
+  min-width: min(54vw, 90vh);
+  padding: 4.5vh 6vw 5.5vh;
+  border-radius: 14px;
+  animation: rfp-call-in 5.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rfp-call-number {
+  line-height: 0.85;
+}
+
+@keyframes rfp-call-fade {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rfp-call-halo {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  18%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+}
+
+@keyframes rfp-call-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  14%,
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rfp-root *,
+  .rfp-root *::before,
+  .rfp-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .rfp-card.rfp-fresh::after {
+    opacity: 0.6;
+  }
+
+  .rfp-orb {
+    display: none;
+  }
+}

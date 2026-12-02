@@ -1,4 +1,5 @@
 import { imgPlaceHolder } from '@/data/data'
+import { type NewOrderView } from '@/data/newOrderViewStore'
 import { Inventory } from '@/data/useInventory'
 import { OrdersAndItemsV2 } from '@/data/useOrders'
 import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
@@ -7,6 +8,7 @@ import {
   ProductWithVariations,
   Variation,
 } from '@/lib/customTypes'
+import { cn } from '@/lib/utils'
 import { ShoppingCartIcon } from '@heroicons/react/24/outline'
 import { PlusCircleIcon } from '@heroicons/react/24/outline'
 import { MinusCircleIcon } from '@heroicons/react/24/outline'
@@ -16,7 +18,6 @@ import { PopoverClose } from '@radix-ui/react-popover'
 import { useRef, useState } from 'react'
 import { useEffect } from 'react'
 
-import { Avatar, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -55,7 +56,22 @@ type propsProductInCategory = {
   ) => void
   handleRemoveProductFromCart: (product_id: number) => void
   InventoryData: Inventory[] | undefined
+  /** Tiles (image + name + price) or compact rows (name + price) */
+  view: NewOrderView
 }
+
+// Same rule as before the redesign: no stock while stock colours are shown,
+// or no stock left after open orders while the menu shows the stock.
+// Sold-out products stay clickable.
+const isProductSoldOut = (
+  product: ProductWithVariations,
+  openOrders: OrdersAndItemsV2,
+) =>
+  (product.show_stock_colors &&
+    (product.stock == null || product.stock <= 0)) ||
+  (product.show_stock_menu &&
+    product.stock != null &&
+    product.stock - getOpenOrdersCount(product.id, openOrders) <= 0)
 
 const ProductsInCategory = (props: propsProductInCategory) => {
   const [currentProduct, setCurrentProduct] =
@@ -111,19 +127,40 @@ const ProductsInCategory = (props: propsProductInCategory) => {
     setCurrentPrice(getCurrentPrice())
   }, [quantity, selectedOption, selectExtras, productComment, currentProduct])
 
+  const compact = props.view === 'compact'
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-      {props.products?.map((product) => (
-        <div
-          key={product.id}
-          className="m-1 flex w-full min-w-0 items-center justify-between"
-        >
-          <Popover>
-            <PopoverTrigger asChild className="relative ml-2">
-              {/* Horizontal red line */}
-              <Button
-                variant="outline"
-                className={`relative h-14 w-full min-w-0 overflow-hidden rounded-full px-2 ${props.dataOrderItems.some((item) => item.product_id === product.id) ? 'bg-secondary' : ''}`}
+    <div
+      className={cn(
+        'grid grid-cols-2',
+        compact
+          ? 'gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]'
+          : 'gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] sm:gap-3',
+      )}
+    >
+      {props.products?.map((product) => {
+        // Sum up the quantities of all cart lines of this product
+        const inCartCount = props.dataOrderItems
+          .filter((item) => item.product_id === product.id)
+          .reduce((sum, item) => sum + item.quantity, 0)
+        const isSoldOut = isProductSoldOut(product, props.openOrders)
+        const price = `${centsToEuro(product.price)} €`
+        return (
+          <Popover key={product.id}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={`${product.name}, ${price}${isSoldOut ? ', ausverkauft' : ''}${inCartCount > 0 ? `, ${inCartCount} im Warenkorb` : ''}`}
+                className={cn(
+                  'bg-card text-card-foreground relative flex h-full w-full min-w-0 items-center border text-left shadow-sm transition',
+                  'hover:border-foreground/20 focus-visible:ring-ring hover:shadow-md focus-visible:outline-none focus-visible:ring-2 active:scale-[0.98]',
+                  compact
+                    ? 'min-h-11 flex-col items-stretch justify-center gap-0.5 rounded-lg px-3 py-1.5 sm:flex-row sm:items-center sm:justify-start sm:gap-2'
+                    : 'min-h-[3.75rem] gap-2 rounded-xl p-2 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:p-0',
+                  inCartCount > 0 &&
+                    'border-amber-500 ring-1 ring-amber-500 hover:border-amber-500 dark:border-amber-500',
+                  isSoldOut && 'bg-muted/50 shadow-none hover:shadow-none',
+                )}
                 onClick={() => {
                   setQuantity(1)
                   setProductComment('')
@@ -132,57 +169,93 @@ const ProductsInCategory = (props: propsProductInCategory) => {
                   setCurrentProduct(product)
                 }}
               >
-                {/* If out of stock: blur background and show SOLD overlay */}
-                {((product.show_stock_colors &&
-                  (product.stock == null || product.stock <= 0)) ||
-                  (product.show_stock_menu &&
-                    product.stock != null &&
-                    product.stock -
-                      getOpenOrdersCount(product.id, props.openOrders) <=
-                      0)) && (
-                  <span className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center">
-                    <span
-                      className="absolute inset-0"
-                      style={{
-                        backdropFilter: 'blur(2px)',
-                        background: 'rgba(0,0,0,0.15)',
-                      }}
-                    />
-                    <span className="relative z-[6] rounded px-2 py-1 text-sm font-bold tracking-widest text-white">
-                      Ausverkauft
+                {compact ? (
+                  <>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span
+                        className={cn(
+                          'hyphens-auto break-words text-sm font-medium leading-tight',
+                          isSoldOut && 'text-muted-foreground',
+                        )}
+                      >
+                        {product.name}
+                      </span>
+                      {isSoldOut && (
+                        <span className="text-muted-foreground mt-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide">
+                          Ausverkauft
+                        </span>
+                      )}
                     </span>
-                  </span>
+                    <span
+                      className={cn(
+                        'shrink-0 text-sm font-bold tabular-nums',
+                        isSoldOut && 'text-muted-foreground font-semibold',
+                      )}
+                    >
+                      {price}
+                    </span>
+                    {inCartCount > 0 && (
+                      <span className="ring-background absolute -right-1.5 -top-1.5 z-[1] flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-600 px-1 text-[11px] font-bold tabular-nums text-white shadow ring-2">
+                        {inCartCount}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <img
+                      src={
+                        product.images && product.images.length > 0
+                          ? product.images[0]
+                          : imgPlaceHolder
+                      }
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== imgPlaceHolder)
+                          e.currentTarget.src = imgPlaceHolder
+                      }}
+                      className={cn(
+                        'bg-muted h-10 w-10 shrink-0 rounded-lg object-cover',
+                        'sm:aspect-[3/2] sm:h-auto sm:w-full sm:rounded-none',
+                        isSoldOut && 'opacity-50 grayscale',
+                      )}
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:justify-between sm:gap-1 sm:p-2.5">
+                      <span
+                        className={cn(
+                          'hyphens-auto break-words text-sm font-medium leading-snug',
+                          isSoldOut && 'text-muted-foreground',
+                        )}
+                      >
+                        {product.name}
+                      </span>
+                      <span
+                        className={cn(
+                          'text-sm font-bold tabular-nums',
+                          isSoldOut && 'text-muted-foreground font-semibold',
+                        )}
+                      >
+                        {price}
+                      </span>
+                    </span>
+
+                    {/* Number of this product in the cart */}
+                    {inCartCount > 0 && (
+                      <span className="ring-background absolute -right-2 -top-2 z-[1] flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-600 px-1.5 text-xs font-bold tabular-nums text-white shadow ring-2 sm:right-2 sm:top-2">
+                        {inCartCount}
+                      </span>
+                    )}
+
+                    {/* Sold out: small badge in a corner, tile stays readable */}
+                    {isSoldOut && (
+                      <span className="bg-background text-muted-foreground absolute -top-2 left-2 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide shadow-sm sm:left-2 sm:top-2">
+                        Ausverkauft
+                      </span>
+                    )}
+                  </>
                 )}
-
-                <Avatar className="">
-                  <AvatarImage
-                    className="aspect-square object-cover"
-                    src={
-                      product.images && product.images.length > 0
-                        ? product.images[0]
-                        : imgPlaceHolder
-                    }
-                  />
-                </Avatar>
-                <Label className="ml-1 min-w-0 flex-1 cursor-pointer select-none truncate">
-                  {product.name} ({centsToEuro(product.price)}€)
-                </Label>
-
-                {/* Show if Product is currently Selected */}
-                <Label className="ml-1 shrink-0 text-green-700">
-                  {(() => {
-                    // Sum up the quantities for each orderItem with the matching product_id
-                    const totalQuantity = props.dataOrderItems
-                      .filter((item) => item.product_id === product.id)
-                      .reduce((sum, item) => sum + item.quantity, 0)
-
-                    // If totalQuantity is greater than 0, display it, otherwise display an empty string
-                    return totalQuantity > 0 ? `(${totalQuantity})` : ''
-                  })()}
-                </Label>
-              </Button>
-
-              {/* Popover -> Select Product Count or Remove */}
+              </button>
             </PopoverTrigger>
             <PopoverContent className="w-auto min-w-[270px]">
               <div className="flex flex-col gap-1">
@@ -399,8 +472,8 @@ const ProductsInCategory = (props: propsProductInCategory) => {
               </div>
             </PopoverContent>
           </Popover>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

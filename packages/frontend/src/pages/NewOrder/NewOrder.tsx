@@ -1,5 +1,10 @@
 import { queryClient } from '@/App'
 import { DEFAULT_CATEGORY_COLORS } from '@/data/data'
+import {
+  type NewOrderView,
+  getNewOrderView,
+  setNewOrderView,
+} from '@/data/newOrderViewStore'
 import { getPrintMode, setPrintMode } from '@/data/printModeStore'
 import {
   getStoredRevenueStream,
@@ -21,30 +26,38 @@ import {
   useRevenueStreamsQuery,
 } from '@/data/useRevenueStreams.tsx'
 import { useUser } from '@/data/useUser'
+import { centsToEuro } from '@/generalHelperFunctions/currencyHelperFunction'
 import {
   getEndOfDayToday,
   getStartOfDayToday,
 } from '@/generalHelperFunctions/dateHelperFunctions'
 import { ProductWithVariations } from '@/lib/customTypes'
+import { cn } from '@/lib/utils'
 import { supabase } from '@/services/supabase'
-import { ArrowPathIcon } from '@heroicons/react/24/outline'
-import { Loader2Icon, ShoppingCart } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ChevronRight,
+  LayoutGrid,
+  List,
+  Search,
+  ShoppingBag,
+} from 'lucide-react'
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { useMediaQuery } from 'react-responsive'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { LoadingOverlay } from '@/components/LoadingOverlay'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useToast } from '@/components/ui/use-toast'
 
-import CategorySidebar from './CategorySidebar'
+import CartContents from './CartContents'
+import CategorySidebar, { CategoryChipBar } from './CategorySidebar'
 import {
   CashPaymentDialog,
   StockWarningDialog,
   TerminalPaymentDialog,
 } from './CheckoutDialogs'
-import Filters from './Filters'
-import OrderDetailsPage from './OrderDetailsPage'
+import CheckoutPanel from './CheckoutPanel'
 import OrderFormFields from './OrderFormFields'
 import OrderPriceSection from './OrderPriceSection'
 import ProductCatalog from './ProductCatalog'
@@ -58,12 +71,12 @@ import {
   formatCustomPriceInput,
   keepsPaymentMethodOnReset,
   shouldInitEditCart,
-  toggleCategory,
 } from './orderCartLogic'
 import { useOrderCart } from './useOrderCart'
 import { useOrderCheckout } from './useOrderCheckout'
 import { useReceiptConfig } from './useReceiptConfig'
 import { groupProductsToCategories } from './utilityFunctions/groupProductsToCategories'
+import { getShoppingCartCount } from './utilityFunctions/handleOrder'
 
 // Cart types live in orderCartLogic.ts; re-exported for older imports
 export type { GroupedProducts, ProductOrder }
@@ -369,69 +382,173 @@ const NewOrder = () => {
     )
   }
 
-  // Handle CheckboxChange for Filter (popover on narrow screens)
-  const handleCheckboxChange = (
-    type: string,
-    checked: string | boolean,
-    value: string,
-  ) => {
-    if (type === 'category') {
-      setSelectedCategories(() => {
-        const updated = toggleCategory(selectedCategories, checked, value)
-        sessionStorage.setItem(
-          'selectedCategoriesNewOrder',
-          JSON.stringify(updated),
-        )
-        return updated
-      })
-    }
+  // Cart column on lg+, bottom bar + sheet below
+  const isDesktop = useMediaQuery({ query: '(min-width: 1024px)' })
+  const [cartSheetOpen, setCartSheetOpen] = useState(false)
+  // Tiles or compact rows, remembered per device
+  const [view, setView] = useState<NewOrderView>(getNewOrderView)
+  const changeView = (next: NewOrderView) => {
+    setView(next)
+    setNewOrderView(next)
+  }
+  const cartItemCount = getShoppingCartCount(dataOrderItems)
+
+  // Height of the Navigation.tsx scroll container (admin pages scroll inside
+  // it, not the window) -> --neworder-h for the sticky sidebar / cart column.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [viewportHeight, setViewportHeight] = useState<number>()
+  useEffect(() => {
+    const scroller = rootRef.current?.parentElement
+    if (!scroller) return
+    const measure = () => setViewportHeight(scroller.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [])
+
+  const categoryNavProps = {
+    totalProductCount: products?.length ?? 0,
+    dataCategories,
+    productCountByCategory,
+    colorMap,
+    selectedCategories,
+    onSelectCategory: handleSelectCategory,
   }
 
+  const checkoutPanel = (
+    <CheckoutPanel
+      itemCount={cartItemCount}
+      sumOrderPrice={sumOrderPrice}
+      isEditMode={isEditMode}
+      isSaving={checkout.isSaving}
+      payDisabled={dataOrderItems.length === 0}
+      onPay={checkout.handleSubmitOrder}
+      onReset={handleResetOrder}
+      cart={
+        <CartContents
+          dataOrderItems={dataOrderItems}
+          handleDeleteOrderItem={handleDeleteOrderItem}
+          products={products || []}
+        />
+      }
+      details={
+        <>
+          <OrderFormFields
+            orderComment={orderComment}
+            onOrderCommentChange={(value) => {
+              setOrderComment(value)
+              saveDraft('orderComment', value)
+            }}
+            orderName={orderName}
+            onOrderNameChange={(value) => {
+              setOrderName(value)
+              saveDraft('orderName', value)
+            }}
+            tableNumber={tableNumber}
+            tableNumbers={tableNumbers}
+            onTableNumberChange={handleSetTableNumber}
+            paymentMethod={paymentMethod}
+            onPaymentMethodChange={(method) => {
+              setPaymentMethod(method)
+              saveDraft('paymentMethod', method)
+            }}
+            cartHasCafeCard={cartHasCafeCard}
+            revenueStreams={revenueStreams}
+            selectedRevenueStream={selectedRevenueStream}
+            onRevenueStreamChange={(value) => {
+              const next = Number(value)
+              setSelectedRevenueStream(next)
+              setStoredRevenueStream('register', next)
+            }}
+          />
+
+          <OrderPriceSection
+            printReceipt={printReceipt}
+            onTogglePrintReceipt={() => {
+              setPrintReceipt(!printReceipt)
+              setPrintMode(!printReceipt)
+            }}
+            customPrice={customPrice}
+            onToggleCustomPrice={() => {
+              setCustomPrice(!customPrice)
+            }}
+            customPriceValue={customPriceValue}
+            onCustomPriceInput={(value) =>
+              setCustomPriceValue(formatCustomPriceInput(value))
+            }
+          />
+        </>
+      }
+    />
+  )
+
   return (
-    <div className="select-none">
+    <div
+      ref={rootRef}
+      className="select-none"
+      style={
+        viewportHeight
+          ? ({ '--neworder-h': `${viewportHeight}px` } as CSSProperties)
+          : undefined
+      }
+    >
       <LoadingOverlay
         isLoading={checkout.isSaving}
         message="Bestellung wird gespeichert..."
       />
 
-      <div className="md:flex md:gap-4">
-        <CategorySidebar
-          totalProductCount={products?.length ?? 0}
-          dataCategories={dataCategories}
-          productCountByCategory={productCountByCategory}
-          colorMap={colorMap}
-          selectedCategories={selectedCategories}
-          onSelectCategory={handleSelectCategory}
-        />
+      <div className="md:flex md:gap-5 xl:gap-6">
+        <CategorySidebar {...categoryNavProps} />
 
         {/* Main column */}
-        <div className="min-w-0 flex-1">
-          <div className="header bg-background sticky top-0 z-10 flex items-center pb-1 pt-2">
-            <Input
-              className="w-[100%]"
-              placeholder="Produkt suchen"
-              onChange={(e) => {
-                setSearchTerm(e.target.value)
-              }}
-            />
-            {/* Filter popover only on narrow screens — sidebar replaces it on tablet+ */}
-            <div className="md:hidden">
-              <Filters
-                handleCheckboxChange={handleCheckboxChange}
-                selectedCategories={selectedCategories}
-              />
+        <div className="flex min-h-[var(--neworder-h,auto)] min-w-0 flex-1 flex-col">
+          <div className="bg-background sticky top-0 z-20 pt-2">
+            <div className="flex items-center gap-2 pb-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+                <Input
+                  className="h-12 rounded-xl pl-9"
+                  placeholder="Produkt suchen"
+                  type="search"
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value)
+                  }}
+                />
+              </div>
+              {/* View toggle: tiles / compact */}
+              <div
+                role="group"
+                aria-label="Ansicht"
+                className="bg-muted flex shrink-0 items-center gap-0.5 rounded-xl p-0.5"
+              >
+                {(
+                  [
+                    { value: 'tiles', label: 'Kacheln', Icon: LayoutGrid },
+                    { value: 'compact', label: 'Kompakt', Icon: List },
+                  ] as const
+                ).map(({ value, label, Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={view === value}
+                    onClick={() => changeView(value)}
+                    className={cn(
+                      'flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors',
+                      view === value
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="hidden xl:inline">{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* Shopping Cart Icon */}
-          <div className="sticky top-16 z-30 float-right -mt-12 mr-4">
-            <OrderDetailsPage
-              dataOrderItems={dataOrderItems}
-              handleDeleteOrderItem={handleDeleteOrderItem}
-              products={products || []}
-              sumOrderPrice={sumOrderPrice}
-              onlyCart={true}
-            />
+            <CategoryChipBar {...categoryNavProps} />
           </div>
 
           {/* Category and Product */}
@@ -443,110 +560,86 @@ const NewOrder = () => {
             handleRemoveProductFromCart={handleRemoveProductFromCart}
             InventoryData={inventoryData}
             openOrders={openOrders ?? []}
+            view={view}
           />
 
-          <div className="flex flex-col">
-            <OrderFormFields
-              orderComment={orderComment}
-              onOrderCommentChange={(value) => {
-                setOrderComment(value)
-                saveDraft('orderComment', value)
-              }}
-              orderName={orderName}
-              onOrderNameChange={(value) => {
-                setOrderName(value)
-                saveDraft('orderName', value)
-              }}
-              tableNumber={tableNumber}
-              tableNumbers={tableNumbers}
-              onTableNumberChange={handleSetTableNumber}
-              paymentMethod={paymentMethod}
-              onPaymentMethodChange={(method) => {
-                setPaymentMethod(method)
-                saveDraft('paymentMethod', method)
-              }}
-              cartHasCafeCard={cartHasCafeCard}
-              revenueStreams={revenueStreams}
-              selectedRevenueStream={selectedRevenueStream}
-              onRevenueStreamChange={(value) => {
-                const next = Number(value)
-                setSelectedRevenueStream(next)
-                setStoredRevenueStream('register', next)
-              }}
-            />
-
-            <OrderPriceSection
-              dataOrderItems={dataOrderItems}
-              handleDeleteOrderItem={handleDeleteOrderItem}
-              products={products || []}
-              sumOrderPrice={sumOrderPrice}
-              printReceipt={printReceipt}
-              onTogglePrintReceipt={() => {
-                setPrintReceipt(!printReceipt)
-                setPrintMode(!printReceipt)
-              }}
-              customPrice={customPrice}
-              onToggleCustomPrice={() => {
-                setCustomPrice(!customPrice)
-              }}
-              customPriceValue={customPriceValue}
-              onCustomPriceInput={(value) =>
-                setCustomPriceValue(formatCustomPriceInput(value))
-              }
-            />
-
-            <StockWarningDialog
-              open={checkout.showStockWarningDialog}
-              onOpenChange={checkout.setShowStockWarningDialog}
-              stockWarnings={checkout.stockWarnings}
-              onConfirm={checkout.handleStockWarningConfirm}
-            />
-
-            <CashPaymentDialog
-              open={checkout.showCashDialog}
-              onOpenChange={checkout.setShowCashDialog}
-              orderPrice={checkout.pendingOrderData?.orderPrice ?? 0}
-              cashGiven={checkout.cashGiven}
-              setCashGiven={checkout.setCashGiven}
-              onConfirm={checkout.handleCashConfirm}
-            />
-
-            <TerminalPaymentDialog
-              open={checkout.showTerminalDialog}
-              orderPrice={checkout.pendingOrderData?.orderPrice ?? 0}
-              terminalLoading={checkout.terminalLoading}
-              onCancel={checkout.handleTerminalCancel}
-              onConfirm={checkout.handleTerminalConfirm}
-            />
-
-            {/* Send & Reset Button */}
-            <div className="flex justify-between">
-              <Button
-                className="mb-4 mt-2 w-min bg-amber-600"
-                disabled={dataOrderItems.length === 0}
-                onClick={checkout.handleSubmitOrder}
+          {/* Phone/tablet: sticky cart bar above the bottom navigation */}
+          {!isDesktop && cartItemCount > 0 && (
+            <div className="sticky bottom-0 z-20 mt-auto pb-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCartSheetOpen(true)}
+                className="flex h-14 w-full items-center gap-3 rounded-2xl bg-amber-600 px-4 text-left text-white shadow-lg shadow-black/20 transition hover:bg-amber-700 active:scale-[0.99]"
               >
-                {checkout.isSaving ? (
-                  <Loader2Icon className="h-8 w-8 animate-spin" />
-                ) : (
-                  'Bezahlen'
-                )}{' '}
-                <ShoppingCart className="ml-1 h-4 w-4"></ShoppingCart>
-              </Button>
-
-              <Button
-                className=" ml-2 mt-2 w-min bg-amber-600"
-                onClick={() => {
-                  handleResetOrder()
-                }}
-              >
-                Reset
-                <ArrowPathIcon className="ml-1 h-4 w-4" />
-              </Button>
+                <span className="relative">
+                  <ShoppingBag className="h-6 w-6" />
+                  <span className="absolute -right-2 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold tabular-nums text-amber-700">
+                    {cartItemCount}
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {cartItemCount} Artikel ·{' '}
+                  <span className="text-base font-bold tabular-nums">
+                    {centsToEuro(sumOrderPrice)} €
+                  </span>
+                </span>
+                <span className="flex items-center text-sm font-semibold">
+                  Warenkorb
+                  <ChevronRight className="ml-0.5 h-5 w-5" />
+                </span>
+              </button>
             </div>
-          </div>
+          )}
         </div>
+
+        {/* Desktop/tablet (lg+): permanent cart column */}
+        {isDesktop && (
+          <aside className="w-80 shrink-0 xl:w-96">
+            <div className="bg-card sticky top-2 mt-2 h-[calc(var(--neworder-h,100vh)-1.5rem)] overflow-hidden rounded-2xl border shadow-sm">
+              {checkoutPanel}
+            </div>
+          </aside>
+        )}
       </div>
+
+      {/* Phone/tablet: cart + checkout in a bottom sheet */}
+      <Sheet
+        open={!isDesktop && cartSheetOpen && cartItemCount > 0}
+        onOpenChange={setCartSheetOpen}
+      >
+        <SheetContent
+          side="bottom"
+          className="flex h-[88svh] flex-col gap-0 rounded-t-2xl p-0"
+          aria-describedby={undefined}
+        >
+          <SheetTitle className="sr-only">Warenkorb</SheetTitle>
+          {checkoutPanel}
+        </SheetContent>
+      </Sheet>
+
+      <StockWarningDialog
+        open={checkout.showStockWarningDialog}
+        onOpenChange={checkout.setShowStockWarningDialog}
+        stockWarnings={checkout.stockWarnings}
+        onConfirm={checkout.handleStockWarningConfirm}
+      />
+
+      <CashPaymentDialog
+        open={checkout.showCashDialog}
+        onOpenChange={checkout.setShowCashDialog}
+        orderPrice={checkout.pendingOrderData?.orderPrice ?? 0}
+        cashGiven={checkout.cashGiven}
+        setCashGiven={checkout.setCashGiven}
+        onConfirm={checkout.handleCashConfirm}
+      />
+
+      <TerminalPaymentDialog
+        open={checkout.showTerminalDialog}
+        orderPrice={checkout.pendingOrderData?.orderPrice ?? 0}
+        terminalLoading={checkout.terminalLoading}
+        onCancel={checkout.handleTerminalCancel}
+        onConfirm={checkout.handleTerminalConfirm}
+      />
     </div>
   )
 }

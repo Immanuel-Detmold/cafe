@@ -3,11 +3,24 @@ import {
   getEndOfDayToday,
   getStartOfDayToday,
 } from '@/generalHelperFunctions/dateHelperFunctions'
-import { ClockIcon, DiamondIcon } from 'lucide-react'
+import { ChefHatIcon } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 
-import { Label } from '@/components/ui/label'
+import type { ChipRects } from './useFlyIn'
 
-const InProcessPage = () => {
+/**
+ * "In Zubereitung" (waiting + processing orders).
+ * /screen only. Always rendered (quiet empty state) so the layout doesn't
+ * jump: side column from lg (1024px), a row under the grid below that.
+ */
+const InProcessPage = ({
+  className = '',
+  chipRects,
+}: {
+  className?: string
+  /** screen: filled with each chip's rect after every render (fly-in source) */
+  chipRects?: ChipRects
+}) => {
   const startDate = getStartOfDayToday().finalDateString
   const endDate = getEndOfDayToday().endOfDayString
 
@@ -17,56 +30,77 @@ const InProcessPage = () => {
     endDate: endDate,
   })
 
+  const listRef = useRef<HTMLUListElement>(null)
+  useLayoutEffect(() => {
+    if (!chipRects || !listRef.current) return
+    listRef.current
+      .querySelectorAll<HTMLElement>('[data-order-id]')
+      .forEach((el) => {
+        chipRects.current.set(
+          Number(el.dataset.orderId),
+          el.getBoundingClientRect(),
+        )
+      })
+  })
+
+  const empty = !openOrders || openOrders.length === 0
+
   return (
-    <>
-      {openOrders && openOrders.length > 0 && (
-        <div className="mt-2 flex w-full flex-col pt-2">
-          {/* Heading */}
-          <Label className="cinzel-decorative-regular mb-4 text-center text-3xl">
-            <ClockIcon
-              className="delay-90 inline-block animate-pulse stroke-[1px]"
-              size={60}
-            />
-          </Label>
+    <aside
+      className={`flex min-h-0 flex-col overflow-hidden p-[clamp(14px,1.3vw,28px)] ${className}`}
+    >
+      <div className="flex items-center gap-3">
+        <ChefHatIcon
+          className="h-[2.6vh] w-[2.6vh] text-[#a98a56]"
+          strokeWidth={1.5}
+        />
+        <h2 className="text-[2vh] font-medium uppercase leading-none tracking-[0.24em] text-[var(--rfp-cream-dim)]">
+          In Zubereitung
+        </h2>
+      </div>
+      <div className="rfp-divider my-[1.6vh]" />
 
-          {/* Numbers */}
-          <div className="max-h-[770px] overflow-hidden">
-            {openOrders &&
-              openOrders.map((order, index) => (
-                <div key={order.id} className="relative h-[96px]">
-                  {/* Order Number & Diamond */}
-                  <div
-                    className={`absolute flex h-full w-full ${index % 2 === 0 ? '' : 'flex-row-reverse'}`}
-                  >
-                    <div
-                      className={`relative flex min-h-full w-1/2 items-center justify-center ${order.status === 'processing' ? 'text-amber-600' : ''}`}
-                    >
-                      <DiamondIcon
-                        style={{ strokeWidth: '0.5px' }}
-                        className={`absolute  ${order.status === 'processing' ? 'text-ember-600' : ''}`}
-                        size={100}
-                      />
-                      <Label
-                        className={`absolute z-50 self-center text-center text-2xl font-bold drop-shadow-lg ${order.status === 'processing' ? 'text-amber-600' : ''}`}
-                      >
-                        {order.order_number}
-                      </Label>
-                    </div>
-
-                    <div className="min-h-full w-1/2"></div>
-                  </div>
-                  {/* Middle Lines and Icon */}
-                  <div className="absolute flex w-full flex-col items-center justify-center">
-                    <div className="bg-foreground mb-2 h-7 w-[2px]"></div>
-                    <DiamondIcon className="mx-auto h-6 w-6" />
-                    <div className="bg-foreground mt-2 h-7 w-[2px]"></div>
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
+      {empty ? (
+        <p className="py-[1vh] text-[2.2vh] text-[var(--rfp-cream-faint)]">
+          Gerade nichts in Zubereitung
+        </p>
+      ) : (
+        <ul
+          ref={listRef}
+          className="flex min-h-0 flex-wrap content-start gap-[1.1vh] overflow-hidden lg:grid lg:grid-cols-2"
+        >
+          {openOrders.map((order) => {
+            const processing = order.status === 'processing'
+            return (
+              <li
+                key={order.id}
+                data-order-id={order.id}
+                className={`flex items-center justify-between gap-[0.8vw] rounded-lg px-[1vw] py-[0.9vh] ${processing ? '' : ''}`}
+              >
+                <span
+                  className={`rfp-num text-[4.2vh] ${processing ? 'text-[var(--rfp-cream)]' : 'text-[var(--rfp-cream-faint)]'}`}
+                >
+                  {order.order_number}
+                </span>
+                <span
+                  className={processing ? 'rfp-dot' : 'rfp-dot-idle'}
+                  title={processing ? 'Wird zubereitet' : 'Wartet'}
+                />
+              </li>
+            )
+          })}
+        </ul>
       )}
-    </>
+
+      <div className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-[1.6vh] text-[1.6vh] text-[var(--rfp-cream-dim)]">
+        <span className="inline-flex items-center gap-2">
+          <span className="rfp-dot" /> wird zubereitet
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="rfp-dot-idle" /> wartet
+        </span>
+      </div>
+    </aside>
   )
 }
 

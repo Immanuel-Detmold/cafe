@@ -1,4 +1,5 @@
 import { queryClient } from '@/App'
+import { broadcastPickupCall } from '@/data/pickupScreenChannel'
 import { getServerIp, useAppData } from '@/data/useAppData'
 import {
   TtsAudio,
@@ -65,7 +66,12 @@ export const useSpeaker = () => {
     const params = { ...tts, text, kind, orderNumber }
     return run(
       key,
-      (ip) => announce({ ip, accessToken: access_token ?? '', ...params }),
+      (ip) => {
+        // Pickup calls also appear big on /screen (fire-and-forget)
+        if (kind === 'pickup' && orderNumber !== undefined)
+          void broadcastPickupCall(orderNumber)
+        return announce({ ip, accessToken: access_token ?? '', ...params })
+      },
       async () => {
         // Same cache as the speaker: generated once, then reused.
         const { audio, cached } = await generateTtsAudio(params)
